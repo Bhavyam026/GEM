@@ -1,0 +1,14 @@
+{
+  "records": [
+    {
+      "bid_number": "GEM/2026/B/1234567",
+      "title": "Supply of CCTV cameras",
+      "buyer_code": "BARC",
+      "category": "CCTV & Surveillance",
+      "bid_end_date": "2026-12-20T17:00:00+05:30",
+      "pdf_file": "GEM_2026_B_1234567.pdf",
+      "official_listing_url": "https://bidplus.gem.gov.in/showbidDocument/12345678",
+      "official_pdf_url": "https://bidplus.gem.gov.in/showbidDocument/12345678"
+    }
+  ]
+}
