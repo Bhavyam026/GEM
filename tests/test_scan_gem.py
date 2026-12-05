@@ -155,7 +155,7 @@ class BuyerAndCategoryTests(unittest.TestCase):
             "Buyer Added Bid Specific Terms and Conditions"
         )
         evidence = location_evidence_text(source)
-        self.assertEqual(location_matches(evidence), ["Palghar", "Boisar"])
+        self.assertEqual(location_matches(evidence), ["Palghar", "Boisar", "Tarapur"])
 
     def test_office_name_is_separate_from_buyer_organisation(self):
         self.assertEqual(office_name_for("Organisation Name Bhabha Atomic Research Centre Office Name Nrb Contact details"), "Nrb")
@@ -170,11 +170,15 @@ class BuyerAndCategoryTests(unittest.TestCase):
 
     def test_location_matching_includes_boisar_and_pin_codes(self):
         self.assertEqual(location_matches("Delivery at Tarapur Site, Boisar, Palghar 401504"),
-                         ["Palghar", "Boisar"])
+                         ["Palghar", "Boisar", "Tarapur"])
         self.assertEqual(location_matches("Mumbai 400094"), ["Mumbai"])
         self.assertEqual(location_matches("Navi Mumbai 400703"), ["Navi Mumbai"])
         self.assertEqual(location_matches("Thane 400601"), [])
         self.assertEqual(location_matches("Chennai 600001"), [])
+        self.assertEqual(location_matches("Mumbai 600001"), [])
+        self.assertEqual(location_matches("Palghar 400094"), [])
+        self.assertEqual(location_matches("Tarapur 400703"), [])
+        self.assertEqual(location_matches("Mumbai 400094 Buyer Added Bid Specific Terms and Conditions Palghar 401504"), ["Mumbai"])
 
 
 class PdfLinkTests(unittest.TestCase):
