@@ -10,7 +10,7 @@ from scripts.scan_gem import (
     AccessChallengeError,
     normalize_bid_number, record_key, dedupe_records,
     buyer_matches, category_for, location_matches, q_tier_for, office_name_for, bid_is_active,
-    target_ministry_department, location_evidence_text, BUYERS, GeMSession, SEARCH_API, ADVANCE_SEARCH, TextOnly,
+    target_ministry_department, location_evidence_text, verified_record_errors, BUYERS, GeMSession, SEARCH_API, ADVANCE_SEARCH, TextOnly,
 )
 from scripts.pdf_extract import TenderLinks, safe_pdf_filename, save_original_pdf, extract_pdf_text
 
@@ -252,6 +252,41 @@ class PdfLinkTests(unittest.TestCase):
         parser = TenderLinks("https://bidplus.gem.gov.in/showbidDocument/1")
         parser.feed(html)
         self.assertEqual(parser.links, ["https://bidplus.gem.gov.in/download/abc.pdf"])
+
+
+class PublishedPdfIntegrityTests(unittest.TestCase):
+    def test_verified_record_requires_matching_original_pdf_hash_and_size(self):
+        original = b"%PDF-1.7\\nimmutable tender\\n%%EOF"
+        digest = __import__("hashlib").sha256(original).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pdf_dir = root / "data" / "pdfs"
+            pdf_dir.mkdir(parents=True)
+            path = pdf_dir / "bid_abc.pdf"
+            path.write_bytes(original)
+            record = {
+                "bid_number": "GEM/2026/B/1234567",
+                "title": "Verified tender",
+                "bid_end_date": "2026-12-20",
+                "buyer_code": "BARC",
+                "source_type": "Official GeM public listing",
+                "pdf_verified": True,
+                "pdf_local_path": "data/pdfs/bid_abc.pdf",
+                "pdf_sha256": digest,
+                "pdf_size_bytes": len(original),
+                "pdf_url": "https://bidplus.gem.gov.in/showbidDocument/123",
+                "category": "CCTV & Surveillance",
+                "gem_category_tier": "Q3",
+                "location": "Mumbai",
+            }
+            with patch.object(scan_module, "ROOT", root):
+                self.assertEqual(verified_record_errors(record), [])
+                path.write_bytes(b"%PDF-1.7\\nchanged bytes\\n%%EOF")
+                errors = verified_record_errors(record)
+            self.assertIn("original PDF SHA-256 does not match the saved bytes", errors)
+            self.assertIn("original PDF byte size does not match the saved bytes", errors)
+
+
 
 
 class FailClosedPublicationTests(unittest.TestCase):
