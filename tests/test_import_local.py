@@ -166,5 +166,32 @@ class LocalPdfImportTests(unittest.TestCase):
         self.assertTrue(status["last_local_import_success"])
 
 
+    def test_corrupt_status_json_prevents_any_import_publication(self):
+        existing = [{"bid_number": "GEM/2026/B/7654321", "source_type": "Secondary listing"}]
+        (self.data / "tenders.json").write_text(
+            __import__("json").dumps(existing), encoding="utf-8"
+        )
+        corrupt_status = b'{"last_scan_success":'
+        (self.data / "status.json").write_bytes(corrupt_status)
+        (self.inbox / "valid.json").write_text(
+            '{"records":[{"bid_number":"GEM/2026/B/1234567"}]}', encoding="utf-8"
+        )
+        with patch.object(import_local, "validate_manifest_record", return_value={
+            "bid_number": "GEM/2026/B/1234567",
+            "title": "Test import",
+            "source_type": "Official GeM PDF (manual download)",
+            "pdf_verified": True,
+            "source_attested": True,
+            "bid_end_date": "2026-12-20",
+            "first_seen": "2026-12-05",
+        }):
+            with patch("sys.argv", ["import_local.py", "--input-dir", str(self.inbox)]):
+                result = import_local.main()
+        self.assertEqual(result, 2)
+        after = __import__("json").loads((self.data / "tenders.json").read_text(encoding="utf-8"))
+        self.assertEqual(after, existing)
+        self.assertEqual((self.data / "status.json").read_bytes(), corrupt_status)
+
+
 if __name__ == "__main__":
     unittest.main()
