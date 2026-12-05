@@ -98,5 +98,65 @@ class LocalPdfImportTests(unittest.TestCase):
                 import_local.validate_manifest_record(self.record, self.inbox)
 
 
+    def test_invalid_manifest_does_not_overwrite_existing_tenders(self):
+        existing = [{"bid_number": "GEM/2026/B/7654321", "source_type": "Secondary listing"}]
+        (self.data / "tenders.json").write_text(
+            __import__("json").dumps(existing), encoding="utf-8"
+        )
+        (self.data / "status.json").write_text(
+            __import__("json").dumps({"last_scan_success": False, "scan_status": "blocked_challenge"}),
+            encoding="utf-8"
+        )
+        (self.inbox / "bad.json").write_text(
+            '{"records":[{}]}', encoding="utf-8"
+        )
+        with patch("sys.argv", ["import_local.py", "--input-dir", str(self.inbox)]):
+            result = import_local.main()
+        self.assertEqual(result, 2)
+        after = __import__("json").loads((self.data / "tenders.json").read_text(encoding="utf-8"))
+        status = __import__("json").loads((self.data / "status.json").read_text(encoding="utf-8"))
+        self.assertEqual(after, existing)
+        self.assertFalse(status["last_scan_success"])
+        self.assertFalse(status["last_local_import_success"])
+
+    def test_successful_import_merges_without_deleting_unverified_leads(self):
+        existing = [{
+            "bid_number": "GEM/2026/B/7654321",
+            "title": "Old secondary lead",
+            "source_type": "Secondary listing",
+        }]
+        (self.data / "tenders.json").write_text(
+            __import__("json").dumps(existing), encoding="utf-8"
+        )
+        (self.data / "status.json").write_text(
+            __import__("json").dumps({"last_scan_success": False, "scan_status": "blocked_challenge"}),
+            encoding="utf-8"
+        )
+        (self.inbox / "valid.json").write_text(
+            '{"records":[{"bid_number":"GEM/2026/B/1234567"}]}', encoding="utf-8"
+        )
+        imported = {
+            "bid_number": "GEM/2026/B/1234567",
+            "title": "New verified manual PDF",
+            "buyer_code": "BARC",
+            "source_type": "Official GeM PDF (manual download)",
+            "pdf_verified": True,
+            "source_attested": True,
+            "bid_end_date": "2026-12-20",
+            "first_seen": "2026-12-05",
+        }
+        with patch.object(import_local, "validate_manifest_record", return_value=imported):
+            with patch("sys.argv", ["import_local.py", "--input-dir", str(self.inbox)]):
+                result = import_local.main()
+        self.assertEqual(result, 0)
+        after = __import__("json").loads((self.data / "tenders.json").read_text(encoding="utf-8"))
+        status = __import__("json").loads((self.data / "status.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(after), 2)
+        self.assertTrue(any(item.get("source_type") == "Secondary listing" for item in after))
+        self.assertTrue(any(item.get("source_type") == "Official GeM PDF (manual download)" for item in after))
+        self.assertFalse(status["last_scan_success"])
+        self.assertTrue(status["last_local_import_success"])
+
+
 if __name__ == "__main__":
     unittest.main()
