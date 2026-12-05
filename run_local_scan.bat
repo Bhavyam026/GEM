@@ -26,7 +26,7 @@ echo Repository: "%REPO_DIR%"
 echo Registering the daily 11:00 AM GeM scan in Windows Task Scheduler...
 where schtasks >nul 2>&1
 if errorlevel 1 goto scheduler_unavailable
-schtasks /Create /SC DAILY /ST 11:00 /TN "GeM Tender Tracker Scan" /TR "\\"%REPO_DIR%\\run_local_scan.bat\\"" /F
+schtasks /Create /SC DAILY /ST 11:00 /TN "GeM Tender Tracker Scan" /TR "\"%REPO_DIR%\run_local_scan.bat\"" /F
 if errorlevel 1 goto scheduler_failed
 echo Daily 11:00 AM task is registered for the current Windows user.
 goto scheduler_done
