@@ -1,0 +1,1 @@
+Place original PDF files downloaded manually from the official GeM portal here, together with one or more JSON manifests. See examples/local-import-manifest.example.json and README.md. Do not edit or re-save the PDFs. The importer processes *.json manifests only; this README is ignored.
