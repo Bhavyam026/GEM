@@ -68,7 +68,7 @@ def labelled_pdf_value(pdf_text, labels):
     """Extract a labelled GeM PDF field from the field's own line."""
     names = "|".join(re.escape(label) for label in labels)
     match = re.search(
-        r"(?im)^\\s*(?:" + names + r")\\s*[:：]\\s*([^\\r\\n]{1,240})",
+        r"(?im)^\s*(?:" + names + r")\s*[:：]\s*([^\r\n]{1,240})",
         pdf_text,
     )
     return clean(match.group(1)) if match else ""
