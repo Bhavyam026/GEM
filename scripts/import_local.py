@@ -82,6 +82,8 @@ def validate_manifest_record(record, inbox_dir):
         raise ValueError("invalid GeM Bid Number")
     if not title:
         raise ValueError(bid_number + ": missing title")
+    if record.get("downloaded_from_official_gem") is not True:
+        raise ValueError(bid_number + ": explicitly confirm downloaded_from_official_gem=true")
     if buyer_code not in BUYERS:
         raise ValueError(bid_number + ": buyer must be NPCIL, BARC or AEES")
     if category not in ALLOWED_CATEGORIES:
