@@ -64,6 +64,23 @@ def deadline_is_in_pdf(deadline, pdf_text):
     return False
 
 
+def labelled_pdf_value(pdf_text, labels):
+    """Extract a labelled GeM PDF field from the field's own line."""
+    names = "|".join(re.escape(label) for label in labels)
+    match = re.search(
+        r"(?im)^\\s*(?:" + names + r")\\s*[:：]\\s*([^\\r\\n]{1,240})",
+        pdf_text,
+    )
+    return clean(match.group(1)) if match else ""
+
+
+def buyer_field_from_pdf(pdf_text):
+    return labelled_pdf_value(
+        pdf_text,
+        ("Organisation Name", "Organization Name", "Buyer Organisation", "Buyer Organization", "Buyer Name"),
+    )
+
+
 def validate_manifest_record(record, inbox_dir):
     """Validate one manifest entry and return a normalized tracker record."""
     if not isinstance(record, dict):
@@ -111,17 +128,30 @@ def validate_manifest_record(record, inbox_dir):
     normalized_pdf = normalize(pdf_text)
     if normalize(bid_number) not in normalized_pdf:
         raise ValueError(bid_number + ": Bid Number is not present in the PDF text")
+    if normalize(title) not in normalized_pdf:
+        raise ValueError(bid_number + ": tender title is not corroborated by the PDF text")
 
     buyer_name = BUYERS[buyer_code]["name"]
-    buyer_text = " ".join(BUYERS[buyer_code].get("aliases", (buyer_name,)))
-    if normalize(buyer_name) not in normalized_pdf and not re.search(
-        r"(?<![A-Za-z0-9])" + re.escape(buyer_code) + r"(?![A-Za-z0-9])",
-        pdf_text, re.I
-    ):
-        raise ValueError(bid_number + ": buyer name is not corroborated by PDF text")
+    buyer_field = buyer_field_from_pdf(pdf_text)
+    buyer_normalized = normalize(buyer_field)
+    aliases = BUYERS[buyer_code].get("aliases", (buyer_name,))
+    buyer_ok = any(
+        normalize(alias) and normalize(alias) != normalize(buyer_code)
+        and normalize(alias) in buyer_normalized
+        for alias in aliases
+    )
+    if not buyer_ok:
+        buyer_ok = bool(re.search(
+            r"(?<![A-Za-z0-9])" + re.escape(buyer_code) + r"(?![A-Za-z0-9])",
+            buyer_field, re.I
+        ))
+    if not buyer_field or not buyer_ok:
+        raise ValueError(bid_number + ": buyer organisation field is missing or does not match the selected buyer")
 
-    if not target_ministry_department("", "", pdf_text):
-        raise ValueError(bid_number + ": PMO / Department of Atomic Energy scope is not corroborated by PDF")
+    ministry_value = labelled_pdf_value(pdf_text, ("Ministry", "Ministry/State Name", "Ministry Name"))
+    department_value = labelled_pdf_value(pdf_text, ("Department", "Department Name"))
+    if not target_ministry_department(ministry_value, department_value):
+        raise ValueError(bid_number + ": labelled Ministry / Department fields do not confirm PMO / Department of Atomic Energy")
 
     evidence = location_evidence_text(pdf_text)
     locations = location_matches(evidence)
