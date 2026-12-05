@@ -268,9 +268,11 @@ def location_matches(text):
     has_boisar = bool(re.search(r"\bboisar\b", low))
     has_tarapur = bool(re.search(r"\btarapur\b", low))
 
-    if has_navi and (not prefixes or prefixes.issubset({"400"})):
+    navi_pin_ok = not pins or all(pin.startswith(("4006", "4007", "410")) for pin in pins)
+    mumbai_pin_ok = not pins or all(pin.startswith(("4000", "4001", "4002", "4003", "4004", "4005")) for pin in pins)
+    if has_navi and navi_pin_ok:
         matches.append("Navi Mumbai")
-    elif has_mumbai and (not prefixes or prefixes.issubset({"400"})):
+    elif has_mumbai and mumbai_pin_ok:
         matches.append("Mumbai")
 
     palghar_area = has_palghar or has_boisar or has_tarapur
