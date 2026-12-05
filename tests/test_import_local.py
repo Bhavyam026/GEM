@@ -19,6 +19,7 @@ class LocalPdfImportTests(unittest.TestCase):
         (self.inbox / "bid.pdf").write_bytes(self.pdf_bytes)
         self.pdf_text = (
             "Bid Number GEM/2026/B/1234567\n"
+            "Organisation Name: Bhabha Atomic Research Centre\n"
             "Bhabha Atomic Research Centre\n"
             "Ministry: PMO\nDepartment: Department of Atomic Energy\n"
             "Supply of CCTV cameras Q3\n"
