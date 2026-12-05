@@ -677,6 +677,7 @@ def main():
         previous_status = {}
     previous = dedupe_records(old)
     counters = {
+        "buyers_completed": 0,
         "pages_scanned": 0,
         "records_seen": 0,
         "details_checked": 0,
@@ -691,6 +692,8 @@ def main():
         for buyer_key in ("NPCIL", "BARC", "AEES"):
             buyer_records = scan_buyer(session, buyer_key, counters)
             found.update(buyer_records)
+            # Count a buyer only after every page for that buyer completed.
+            counters["buyers_completed"] += 1
             # Keep the organizations strictly sequential, never concurrent.
             time.sleep(REQUEST_DELAY)
 
@@ -702,12 +705,14 @@ def main():
                 "Detail/PDF verification incomplete; previous tender data preserved. "
                 + " | ".join(counters["warnings"][:3])
             )
+        if counters["buyers_completed"] != len(BUYERS):
+            raise RuntimeError(
+                "Only " + str(counters["buyers_completed"]) + " of " + str(len(BUYERS)) +
+                " buyer searches completed; previous tender data preserved."
+            )
         if counters["pages_scanned"] == 0:
             raise RuntimeError("No GeM search pages were received; previous tender data preserved.")
-        # A complete search can legitimately return zero records for all three buyers.
-        # It is distinct from a challenge (which exits before page 1) or a partial scan.
-        if counters["records_seen"] == 0 and counters["pages_scanned"] < len(BUYERS):
-            raise RuntimeError("Not all buyer searches returned a page; previous tender data preserved.")
+        # Zero results are valid only after all three buyer searches complete.
         if counters["records_seen"] > 0 and counters["pdfs_checked"] == 0:
             raise RuntimeError("No official GeM PDFs were verified; previous tender data preserved.")
         for item in found.values():
@@ -758,6 +763,7 @@ def main():
             "last_verified_sync": now_ist().strftime("%d-%b-%Y %I:%M:%S %p IST"),
             "scan_started_ist": started.strftime("%d-%b-%Y %I:%M:%S %p IST"),
             "buyers_scanned": ["NPCIL", "BARC", "AEES"],
+            "buyers_completed": counters["buyers_completed"],
             "pages_scanned": counters["pages_scanned"],
             "records_seen": counters["records_seen"],
             "details_checked": counters["details_checked"],
@@ -779,6 +785,7 @@ def main():
             "last_success_ist": previous_status.get("last_success_ist", ""),
             "last_verified_sync": previous_status.get("last_verified_sync", previous_status.get("last_success_ist", "")),
             "buyers_scanned": ["NPCIL", "BARC", "AEES"],
+            "buyers_completed": counters["buyers_completed"],
             "pages_scanned": counters["pages_scanned"],
             "records_seen": counters["records_seen"],
             "details_checked": counters["details_checked"],
