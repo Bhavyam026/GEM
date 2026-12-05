@@ -219,7 +219,7 @@ def office_name_for(*sources):
 
 
 def location_evidence_text(*sources):
-    """Limit geography checks to consignee/delivery fields, not incidental PDF mentions."""
+    """Limit geography checks to consignee/delivery fields, excluding later bid clauses."""
     text = " ".join(clean(source) for source in sources if source)
     low = text.lower()
     markers = (
@@ -230,6 +230,15 @@ def location_evidence_text(*sources):
         "delivery address",
         "ship to",
     )
+    section_ends = (
+        "buyer added bid specific terms and conditions",
+        "buyer added terms and conditions",
+        "additional terms and conditions",
+        "general terms and conditions",
+        "documents required",
+        "technical specifications",
+        "scope of work",
+    )
     snippets = []
     for marker in markers:
         start = 0
@@ -237,22 +246,52 @@ def location_evidence_text(*sources):
             pos = low.find(marker, start)
             if pos < 0:
                 break
-            snippets.append(text[pos:pos + 1800])
+            end = min(len(text), pos + 1800)
+            for end_marker in section_ends:
+                found = low.find(end_marker, pos + len(marker), end)
+                if found >= 0:
+                    end = min(end, found)
+            snippets.append(text[pos:end])
             start = pos + len(marker)
     return " ".join(snippets)
 
 
 def location_matches(text):
+    """Accept target places only when any accompanying PIN is geographically consistent."""
     low = clean(text).lower()
+    pins = re.findall(r"(?<!\d)[1-9]\d{5}(?!\d)", low)
+    prefixes = set(pin[:3] for pin in pins)
     matches = []
-    if re.search(r"\bnavi\s+mumbai\b|\b4007\d{2}\b", low):
+    has_navi = bool(re.search(r"\bnavi\s+mumbai\b", low))
+    has_mumbai = bool(re.search(r"\bmumbai\b", low)) and not has_navi
+    has_palghar = bool(re.search(r"\bpalghar\b", low))
+    has_boisar = bool(re.search(r"\bboisar\b", low))
+    has_tarapur = bool(re.search(r"\btarapur\b", low))
+
+    if has_navi and (not prefixes or prefixes.issubset({"400"})):
         matches.append("Navi Mumbai")
-    elif re.search(r"\bmumbai\b|\b400[01]\d{2}\b", low):
+    elif has_mumbai and (not prefixes or prefixes.issubset({"400"})):
         matches.append("Mumbai")
-    if re.search(r"\bpalghar\b|\b401\d{3}\b", low):
-        matches.append("Palghar")
-    if re.search(r"\bboisar\b", low):
-        matches.append("Boisar")
+
+    palghar_area = has_palghar or has_boisar or has_tarapur
+    if palghar_area and (not prefixes or prefixes.issubset({"401"})):
+        if has_palghar or prefixes:
+            matches.append("Palghar")
+        if has_boisar:
+            matches.append("Boisar")
+        if has_tarapur:
+            matches.append("Tarapur")
+
+    # PIN-only fallback is intentionally limited to commonly used Mumbai / Navi Mumbai
+    # and Palghar-district ranges; unrelated 400xxx districts are not inferred as Mumbai.
+    if not matches and not (has_navi or has_mumbai or palghar_area):
+        if prefixes == {"401"}:
+            matches.append("Palghar")
+        elif prefixes == {"400"}:
+            if re.search(r"\b4007\d{2}\b", low):
+                matches.append("Navi Mumbai")
+            elif re.search(r"\b400[01]\d{2}\b", low):
+                matches.append("Mumbai")
     return list(dict.fromkeys(matches))
 
 
