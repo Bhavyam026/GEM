@@ -62,6 +62,13 @@ class LocalPdfImportTests(unittest.TestCase):
         saved = self.root / result["pdf_local_path"]
         self.assertEqual(saved.read_bytes(), self.pdf_bytes)
 
+
+    def test_explicit_official_download_attestation_is_required(self):
+        bad = dict(self.record)
+        bad.pop("downloaded_from_official_gem")
+        with self.assertRaisesRegex(ValueError, "downloaded_from_official_gem"):
+            import_local.validate_manifest_record(bad, self.inbox)
+
     def test_cctv_without_explicit_q3_is_rejected(self):
         with patch.object(import_local, "extract_pdf_text", return_value=self.pdf_text.replace("Q3", "Q2")):
             with self.assertRaisesRegex(ValueError, "Q3"):
