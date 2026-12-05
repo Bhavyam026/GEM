@@ -275,7 +275,7 @@ def parse_date(value):
     return value
 
 def valid_bid_number(value):
-    return bool(re.fullmatch(r"GEM/\\d{4}/B/\\d+", clean(value), re.I))
+    return bool(re.fullmatch(r"GEM/\d{4}/B/\d+", clean(value), re.I))
 
 
 def valid_deadline(value):
@@ -283,7 +283,7 @@ def valid_deadline(value):
     if not value:
         return False
     try:
-        if re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", value):
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
             datetime.strptime(value, "%Y-%m-%d")
             return True
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
@@ -330,7 +330,7 @@ def write_json_atomic(path, value):
     """Write JSON atomically so an interrupted run cannot truncate the last good file."""
     temporary = path.with_name(path.name + ".tmp")
     try:
-        temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         os.replace(str(temporary), str(path))
     finally:
         if temporary.exists():
