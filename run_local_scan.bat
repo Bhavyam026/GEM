@@ -23,6 +23,22 @@ echo Starting local GeM scan
 echo ============================================================
 echo Repository: "%REPO_DIR%"
 
+echo Registering the daily 11:00 AM GeM scan in Windows Task Scheduler...
+where schtasks >nul 2>&1
+if errorlevel 1 goto scheduler_unavailable
+schtasks /Create /SC DAILY /ST 11:00 /TN "GeM Tender Tracker Scan" /TR "\\"%REPO_DIR%\\run_local_scan.bat\\"" /F
+if errorlevel 1 goto scheduler_failed
+echo Daily 11:00 AM task is registered for the current Windows user.
+goto scheduler_done
+
+:scheduler_unavailable
+echo WARNING: schtasks.exe was not found; automatic daily scheduling was not configured.
+goto scheduler_done
+
+:scheduler_failed
+echo WARNING: Windows did not allow task registration. Scan will continue manually.
+
+:scheduler_done
 where py >nul 2>&1
 if errorlevel 1 goto no_python
 py -3.8 -c "import sys; print(sys.version); sys.exit(0 if sys.version_info[0]==3 and sys.version_info[1]==8 else 1)"
