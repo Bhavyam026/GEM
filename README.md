@@ -14,7 +14,7 @@ A free dashboard and local collector for NPCIL, BARC and AEES GeM tenders releva
 
 ## Online scanner
 
-`python scripts/scan_gem.py` uses the public GeM Advance Search interface. It does not bypass CAPTCHA, login, OTP, rate limits or access challenges. An incomplete run preserves the existing tender file and exits non-zero. A successful complete scan with zero matches must be treated separately from a blocked or incomplete scan; the current public collector remains conservative and does not publish zero-match results until the complete-scan behavior is explicitly validated.
+`python scripts/scan_gem.py` uses the public GeM Advance Search interface. It does not bypass CAPTCHA, login, OTP, rate limits or access challenges. An incomplete run preserves the existing tender file and exits non-zero. A complete scan with zero matches is recorded as `success_no_matches`; it clears the previous verified live snapshot while preserving secondary/unverified leads. A blocked or incomplete scan preserves the previous tender data.
 
 ## Local manual PDF import (free fallback)
 
