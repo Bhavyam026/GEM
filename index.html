@@ -49,7 +49,7 @@ function render(){
   const list=getFiltered();
   const pending=tenders.filter(t=>!isQualified(t));
   $("pendingRows").innerHTML=pending.length?pending.map(t=>'<tr><td>'+esc(t.title||"Untitled bid")+'<br><small>'+esc(t.bid_number||"Bid number unavailable")+'</small></td><td>'+esc(t.buyer||"—")+'</td><td>'+esc(t.location||"—")+'</td><td>'+esc(t.category||"Other")+'</td><td>'+fmt(t.bid_end_date)+'</td><td><span class="tag priority">Pending official GeM + PDF verification</span><br><span class="tag">'+((daysFromNow(t.bid_end_date)!==null&&daysFromNow(t.bid_end_date)<0)?"Expired / historical":"Deadline not confirmed expired")+'</span></td></tr>').join(""):'<tr><td colspan="6" class="empty">No active unverified leads.</td></tr>';
-  $("pendingPanel").hidden=pending.length===0;
+  $("pendingPanel").hidden=false;
   $("rows").innerHTML=list.length?list.map(t=>{
     
     const localPdfPath=t.pdf_local_path||"";
@@ -81,11 +81,11 @@ async function downloadOriginalPdf(url,filename,button){
   }finally{button.disabled=false;button.textContent=label;}
 }
 function closePdf(){$("pdfFrame").src="about:blank";$("pdfDialog").close();}
-async function load(){try{let [a,b]=await Promise.all([fetch("data/tenders.json?x="+Date.now()),fetch("data/status.json?x="+Date.now())]);tenders=dedupeTenders(await a.json());status=await b.json();const activeTenders=tenders.filter(isQualified).filter(x=>{const d=daysFromNow(x.bid_end_date);return d===null||d>=0;});$("total").textContent=activeTenders.length;$("newCount").textContent=activeTenders.filter(isRecentlyAdded).length;$("closing").textContent=activeTenders.filter(x=>{const d=daysFromNow(x.bid_end_date);return d!==null&&d>=0&&d<=7}).length;$("priority").textContent=activeTenders.filter(isPriorityBuyer).length;
+async function load(){try{let [a,b]=await Promise.all([fetch("/data/tenders.json?x="+Date.now(),{cache:"no-store"}),fetch("/data/status.json?x="+Date.now(),{cache:"no-store"})]);if(!a.ok)throw new Error("tenders.json HTTP "+a.status);if(!b.ok)throw new Error("status.json HTTP "+b.status);tenders=dedupeTenders(await a.json());status=await b.json();const activeTenders=tenders.filter(isQualified).filter(x=>{const d=daysFromNow(x.bid_end_date);return d===null||d>=0;});$("total").textContent=activeTenders.length;$("newCount").textContent=activeTenders.filter(isRecentlyAdded).length;$("closing").textContent=activeTenders.filter(x=>{const d=daysFromNow(x.bid_end_date);return d!==null&&d>=0&&d<=7}).length;$("priority").textContent=activeTenders.filter(isPriorityBuyer).length;
 $("scanStatus").textContent=status.last_scan_success===false?"Scan failed · "+(status.last_scan_ist||"check warning"):status.last_scan_ist?"Last scan "+status.last_scan_ist:"Waiting for first scan";
 $("dot").classList.toggle("ok",status.last_scan_success===true);
 if(status.last_scan_success===false){$("scanWarning").hidden=false;$("scanWarningText").textContent="Last attempt: "+(status.last_scan_ist||"unknown")+". Last successful scan: "+(status.last_success_ist||"None recorded")+". "+(status.warning||"Previous data has been preserved; current GeM availability is not confirmed.");}
 else{$("scanWarning").hidden=true;}
-render();}catch(e){$("rows").innerHTML='<tr><td colspan="7" class="empty">Tender data is not published yet. Run the GeM scanner on the registered Windows PC first.</td></tr>';$("scanStatus").textContent="No scan data yet";}}
+render();}catch(e){$("rows").innerHTML='<tr><td colspan="7" class="empty">Tender data load failed: '+esc(e.message)+'. Please refresh later; no new tender data is being claimed.</td></tr>';$("pendingPanel").hidden=false;$("pendingRows").innerHTML='<tr><td colspan="6" class="empty">Previous records could not be loaded: '+esc(e.message)+'</td></tr>';$("scanWarning").hidden=false;$("scanWarningText").textContent="Dashboard data could not be loaded: "+e.message;$("scanStatus").textContent="Dashboard data load failed";}}
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));b.classList.add("active");active=b.dataset.tab;render();}));["search","category","location","buyer"].forEach(id=>$(id).addEventListener("input",render));load();
 </script></body></html>
