@@ -27,6 +27,7 @@ The importer currently supports **PDF + JSON manifest**. It does not claim to pa
   "records": [
     {
       "bid_number": "GEM/2026/B/1234567",
+      "downloaded_from_official_gem": true,
       "title": "Supply and installation of CCTV system",
       "buyer_code": "BARC",
       "category": "CCTV & Surveillance",
@@ -39,7 +40,7 @@ The importer currently supports **PDF + JSON manifest**. It does not claim to pa
 }
 ```
 
-Copy the bid details and exact official GeM URLs from the tender's GeM page. The importer checks that the PDF is a real PDF, contains the Bid Number and buyer, confirms PMO / Department of Atomic Energy in the PDF, finds target geography in the consignee/delivery section, corroborates the deadline, and checks the category. For CCTV it requires explicit Q3 evidence. Image-only PDFs or missing fields fail closed and require manual review.
+Set `downloaded_from_official_gem` to true only after you personally download that exact original PDF from the official GeM portal. This is an operator attestation, not cryptographic proof of origin. Copy the bid details and exact official GeM URLs from the tender's GeM page. The importer checks that the PDF is a real PDF, contains the Bid Number and buyer, confirms PMO / Department of Atomic Energy in the PDF, finds target geography in the consignee/delivery section, corroborates the deadline, and checks the category. For CCTV it requires explicit Q3 evidence. Image-only PDFs or missing fields fail closed and require manual review.
 
 The PDF is archived byte-for-byte under `data/pdfs/`; SHA-256 and byte size are stored with the record. A manual import is labelled separately from a live public GeM scan: it is operator-attested, not proof that the portal was automatically scanned. Successful imports merge into existing data and do not delete other records because an inbox is not a complete search snapshot.
 
