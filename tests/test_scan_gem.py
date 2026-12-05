@@ -217,8 +217,21 @@ class PdfLinkTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             relative = save_original_pdf(original, "GEM/2026/B/12345", Path(tmp))
             saved = Path(tmp) / relative.replace("data/", "")
-            self.assertEqual(relative, "data/pdfs/GEM_2026_B_12345.pdf")
+            expected_hash = __import__("hashlib").sha256(original).hexdigest()[:12]
+            self.assertEqual(relative, "data/pdfs/GEM_2026_B_12345_" + expected_hash + ".pdf")
             self.assertEqual(saved.read_bytes(), original)
+
+    def test_new_pdf_revision_does_not_overwrite_previously_published_pdf(self):
+        first = b"%PDF-1.7\\nOriginal version\\n%%EOF"
+        second = b"%PDF-1.7\\nRevised version\\n%%EOF"
+        with tempfile.TemporaryDirectory() as tmp:
+            first_path = save_original_pdf(first, "GEM/2026/B/12345", Path(tmp))
+            second_path = save_original_pdf(second, "GEM/2026/B/12345", Path(tmp))
+            first_file = Path(tmp) / first_path.replace("data/", "")
+            second_file = Path(tmp) / second_path.replace("data/", "")
+            self.assertNotEqual(first_path, second_path)
+            self.assertEqual(first_file.read_bytes(), first)
+            self.assertEqual(second_file.read_bytes(), second)
 
     def test_non_pdf_and_oversized_files_are_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
