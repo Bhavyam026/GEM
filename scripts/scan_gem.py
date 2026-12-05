@@ -813,6 +813,16 @@ def main():
             "matches_saved": 0,
             "warning": "Scan incomplete; previous tender data preserved. " + str(exc)[:300],
         }
+    # Preserve the independent local-import result when the online collector runs.
+    for key in (
+        "last_local_import_success",
+        "last_local_import_ist",
+        "local_import_status",
+        "local_imported_count",
+        "local_import_warning",
+    ):
+        if key in previous_status:
+            status[key] = previous_status[key]
     write_json_atomic(status_path, status)
     print(json.dumps(status, indent=2))
     if not status["last_scan_success"]:
