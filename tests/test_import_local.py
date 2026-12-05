@@ -29,6 +29,7 @@ class LocalPdfImportTests(unittest.TestCase):
         )
         self.record = {
             "bid_number": "GEM/2026/B/1234567",
+            "downloaded_from_official_gem": True,
             "title": "Supply of CCTV cameras",
             "buyer_code": "BARC",
             "category": "CCTV & Surveillance",
