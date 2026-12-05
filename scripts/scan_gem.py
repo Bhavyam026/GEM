@@ -354,8 +354,18 @@ def verified_record_errors(record):
     else:
         full_path = ROOT / pdf_path
         try:
-            if not full_path.is_file() or not full_path.read_bytes().startswith(b"%PDF"):
+            if not full_path.is_file():
                 errors.append("saved original PDF is missing or invalid")
+            else:
+                pdf_bytes = full_path.read_bytes()
+                if not pdf_bytes.startswith(b"%PDF"):
+                    errors.append("saved original PDF is missing or invalid")
+                if not re.fullmatch(r"[0-9a-f]{64}", clean(record.get("pdf_sha256")), re.I):
+                    errors.append("original PDF SHA-256 is missing or invalid")
+                elif hashlib.sha256(pdf_bytes).hexdigest().lower() != clean(record.get("pdf_sha256")).lower():
+                    errors.append("original PDF SHA-256 does not match the saved bytes")
+                if record.get("pdf_size_bytes") != len(pdf_bytes):
+                    errors.append("original PDF byte size does not match the saved bytes")
         except OSError:
             errors.append("saved original PDF cannot be read")
     if not clean(record.get("pdf_url")).startswith(BASE + "/"):
@@ -668,6 +678,7 @@ def scan_buyer(session, buyer_key, counters):
             if not category or not locations:
                 continue
 
+            pdf_bytes = (ROOT / pdf_local_path).read_bytes()
             record = {
                 "bid_number": bid_number,
                 "title": fields["title"],
@@ -683,6 +694,8 @@ def scan_buyer(session, buyer_key, counters):
                 "pdf_url": pdf_urls[0] if pdf_urls else "",
                 "pdf_count": len(pdf_urls),
                 "pdf_local_path": pdf_local_path,
+                "pdf_sha256": hashlib.sha256(pdf_bytes).hexdigest(),
+                "pdf_size_bytes": len(pdf_bytes),
                 "pdf_verified": bool(pdf_local_path),
                 "is_priority": True,
                 "verification_status": "Official GeM listing checked",
