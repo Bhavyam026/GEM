@@ -203,6 +203,16 @@ def main():
         print("Cannot safely read existing tender data: " + str(exc), file=sys.stderr)
         return 2
 
+    status = {}
+    if status_path.exists():
+        try:
+            status = json.loads(status_path.read_text(encoding="utf-8"))
+            if not isinstance(status, dict):
+                raise ValueError("data/status.json must contain a JSON object")
+        except Exception as exc:
+            print("Cannot safely read existing scan status: " + str(exc), file=sys.stderr)
+            return 2
+
     imported = {}
     errors = []
     for manifest_path in manifests:
@@ -216,14 +226,6 @@ def main():
                 imported["bid:" + item["bid_number"].upper()] = item
         except Exception as exc:
             errors.append(manifest_path.name + ": " + str(exc))
-
-    status = {}
-    try:
-        status = json.loads(status_path.read_text(encoding="utf-8"))
-        if not isinstance(status, dict):
-            status = {}
-    except Exception:
-        status = {}
 
     if errors or not imported:
         status["last_local_import_success"] = False
