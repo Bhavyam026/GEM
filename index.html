@@ -35,7 +35,7 @@ header{padding:28px max(20px,calc((100vw - 1200px)/2));border-bottom:1px solid v
 
 <script>
 const $=id=>document.getElementById(id);let tenders=[],active="all",status={};
-function isQualified(t){const official=t.source_type==="Official GeM public listing";const manual=t.source_type==="Official GeM PDF (manual download)"&&t.source_attested===true;return (official||manual)&&t.pdf_verified===true&&/^data\/pdfs\/[A-Za-z0-9_.-]+\.pdf$/.test(t.pdf_local_path||"");}
+function isQualified(t){const official=t.source_type==="Official GeM public listing";const manual=t.source_type==="Official GeM PDF (manual download)"&&t.source_attested===true;const validBid=/^GEM\/\d{4}\/B\/\d+$/i.test(t.bid_number||"");const buyer=["NPCIL","BARC","AEES"].includes((t.buyer_code||"").toUpperCase());const q3ok=t.category!=="CCTV & Surveillance"||t.gem_category_tier==="Q3";return (official||manual)&&t.pdf_verified===true&&validBid&&!!t.title&&!!t.bid_end_date&&buyer&&!!t.location&&!!t.category&&q3ok&&/^data\/pdfs\/[A-Za-z0-9_.-]+\.pdf$/.test(t.pdf_local_path||"");}
 const dateVal=s=>{if(!s)return null;const d=new Date(s);return isNaN(d)?null:d};
 const fmt=s=>{const d=dateVal(s);return d?d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):(s||"—")};
 function tenderKey(t){const bid=String(t.bid_number||"").toUpperCase().replace(/\s+/g,"");if(bid)return "bid:"+bid;const url=String(t.url||"").split("#")[0].split("?")[0].replace(/\/$/,"").toLowerCase();return url?"url:"+url:"title:"+String(t.title||"").trim().toLowerCase();}
@@ -61,7 +61,7 @@ function render(){
       : '<small>Original GeM PDF copy is not available yet. No external redirect is used.</small>';
     return '<tr><td>'+pdfActions+'<br><b>'+esc(t.title||"Untitled bid")+'</b><br><small>'+esc(t.bid_number||"Bid number unavailable")+'</small><br><span class="tag">'+(isQualified(t)?(t.source_type==="Official GeM public listing"?"Verified GeM + original PDF":"Verified PDF · Manual GeM import"):"UNVERIFIED LEAD · GeM/PDF pending")+'</span>'+(t.verification_status?'<br><span class="tag priority">'+esc(t.verification_status)+'</span>':'')+'</td><td>'+esc(t.buyer||"—")+(t.office_name?'<br><small>Office: '+esc(t.office_name)+'</small>':'')+(t.is_priority?' <span class="tag priority">PRIORITY</span>':'')+'</td><td>'+esc(t.location||"—")+'</td><td><span class="tag">'+esc(t.category||"Other")+'</span></td><td>'+fmt(t.bid_end_date)+'</td><td>'+fmt(t.first_seen)+'</td></tr>';
   }).join(""):'<tr><td colspan="6" class="empty">No tenders match these filters.</td></tr>';
-  $("foot").textContent='Showing '+list.length+' verified matches only · Last scan: '+(status.last_scan_ist||"not yet run")+' · '+(status.warning||"");
+  $("foot").textContent='Showing '+list.length+' PDF-verified records only · Last scan: '+(status.last_scan_ist||"not yet run")+' · '+(status.warning||"");
   $("rows").onclick=e=>{const preview=e.target.closest("button[data-pdf]");if(preview){viewPdf(preview.getAttribute("data-pdf"),preview.getAttribute("data-title"));return;}const download=e.target.closest("button[data-download-pdf]");if(download)downloadOriginalPdf(download.getAttribute("data-download-pdf"),download.getAttribute("data-filename"),download);};
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
