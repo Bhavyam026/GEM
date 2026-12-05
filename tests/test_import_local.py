@@ -103,7 +103,7 @@ class LocalPdfImportTests(unittest.TestCase):
 
     def test_wrong_buyer_is_rejected(self):
         bad = dict(self.record, buyer_code="NPCIL")
-        with self.assertRaisesRegex(ValueError, "buyer name"):
+        with self.assertRaisesRegex(ValueError, "buyer organisation field"):
             import_local.validate_manifest_record(bad, self.inbox)
 
     def test_pdf_missing_target_delivery_location_is_rejected(self):
