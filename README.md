@@ -8,7 +8,7 @@ A free dashboard and local collector for NPCIL, BARC and AEES GeM tenders releva
 - Categories: AMC & maintenance, CCTV & surveillance, networking, electrical, fire safety and IT assets.
 - **CCTV only:** Q3 is required. CCTV Q1/Q2 or missing/conflicting Q-tier evidence is rejected or held for review.
 - Other categories do not have a Q3 restriction.
-- Geography must be evidenced in the official PDF's consignee/delivery/installation section, not incidental mentions elsewhere.
+- Geography must be evidenced in the official PDF's consignee/delivery/installation section, not incidental mentions elsewhere. Conflicting city/PIN combinations are rejected for manual review.
 - Active records require a valid GeM Bid Number, title, deadline, buyer, category, location evidence and unchanged original PDF.
 - Secondary listings remain visibly unverified and are not counted as verified matches.
 
@@ -40,7 +40,7 @@ The importer currently supports **PDF + JSON manifest**. It does not claim to pa
 }
 ```
 
-Set `downloaded_from_official_gem` to true only after you personally download that exact original PDF from the official GeM portal. This is an operator attestation, not cryptographic proof of origin. Copy the bid details and exact official GeM URLs from the tender's GeM page. The importer checks that the PDF is a real PDF, contains the Bid Number and buyer, confirms PMO / Department of Atomic Energy in the PDF, finds target geography in the consignee/delivery section, corroborates the deadline, and checks the category. For CCTV it requires explicit Q3 evidence. Image-only PDFs or missing fields fail closed and require manual review.
+Set `downloaded_from_official_gem` to true only after you personally download that exact original PDF from the official GeM portal. This is an operator attestation, not cryptographic proof of origin. Copy the bid details and exact official GeM URLs from the tender's GeM page. The importer checks that the PDF is a real PDF, corroborates the Bid Number and title, checks the labelled buyer-organisation, Ministry and Department fields, finds target geography in the consignee/delivery section, rejects conflicting city/PIN combinations, corroborates the deadline, and checks the category. For CCTV it requires explicit Q3 evidence. Image-only PDFs or missing fields fail closed and require manual review.
 
 The PDF is archived byte-for-byte under `data/pdfs/`; SHA-256 and byte size are stored with the record. A manual import is labelled separately from a live public GeM scan: it is operator-attested, not proof that the portal was automatically scanned. Successful imports merge into existing data and do not delete other records because an inbox is not a complete search snapshot.
 
@@ -58,7 +58,7 @@ The Windows Task Scheduler runner is configured for daily 11:00 AM local executi
 
 ## Python compatibility and tests
 
-Target local runtime: Python 3.8.10.
+Target local runtime: Python 3.8.10. GitHub Actions runs the unit suite on Python 3.8 and 3.11.
 
 ```bat
 py -3.8 -m pip install -r requirements.txt
