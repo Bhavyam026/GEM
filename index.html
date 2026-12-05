@@ -43,12 +43,18 @@ function dedupeTenders(items){const map=new Map();for(const t of items||[]){if(!
 function daysFromNow(s){const d=dateVal(s);return d?(d-new Date())/86400000:null;}
 function isPriorityBuyer(t){const b=(t.buyer_code||t.buyer||"").toUpperCase();return ["NPCIL","BARC","AEES"].some(x=>b.includes(x));}
 function isRecentlyAdded(t){const d=dateVal(t.first_seen);if(!d)return !!t.is_new;const age=(new Date().setHours(0,0,0,0)-new Date(d).setHours(0,0,0,0))/86400000;return age>=0&&age<=7;}
-function getFiltered(){let q=$("search").value.toLowerCase(),cat=$("category").value,loc=$("location").value,buy=$("buyer").value;
-return tenders.filter(t=>isQualified(t)).filter(t=>{let text=[t.title,t.bid_number,t.buyer,t.location].join(" ").toLowerCase();let days=daysFromNow(t.bid_end_date);let activeBid=days===null||days>=0;return activeBid&&(!q||text.includes(q))&&(!cat||t.category===cat)&&(!loc||(t.location||"").toLowerCase().includes(loc.toLowerCase()))&&(!buy||(t.buyer||"").toUpperCase().includes(buy))&&(active!=="new"||isRecentlyAdded(t))&&(active!=="closing"||days!==null&&days>=0&&days<=7)&&(active!=="priority"||isPriorityBuyer(t));});}
+function matchesControls(t){
+  const q=$("search").value.trim().toLowerCase(),cat=$("category").value,loc=$("location").value,buy=$("buyer").value;
+  const searchable=[t.title,t.bid_number,t.buyer,t.buyer_code,t.office_name,t.location,t.category].join(" ").toLowerCase();
+  const days=daysFromNow(t.bid_end_date);
+  return (!q||searchable.includes(q))&&(!cat||t.category===cat)&&(!loc||(t.location||"").toLowerCase().includes(loc.toLowerCase()))&&(!buy||((t.buyer_code||"")+" "+(t.buyer||"")).toUpperCase().includes(buy))&&(active!=="new"||isRecentlyAdded(t))&&(active!=="closing"||days!==null&&days>=0&&days<=7)&&(active!=="priority"||isPriorityBuyer(t));
+}
+function getFiltered(){return tenders.filter(isQualified).filter(t=>{const days=daysFromNow(t.bid_end_date);return (days===null||days>=0)&&matchesControls(t);});}
+function getPendingFiltered(){return tenders.filter(t=>!isQualified(t)).filter(matchesControls);}
 function render(){
   const list=getFiltered();
-  const pending=tenders.filter(t=>!isQualified(t));
-  $("pendingRows").innerHTML=pending.length?pending.map(t=>'<tr><td>'+esc(t.title||"Untitled bid")+'<br><small>'+esc(t.bid_number||"Bid number unavailable")+'</small></td><td>'+esc(t.buyer||"—")+'</td><td>'+esc(t.location||"—")+'</td><td>'+esc(t.category||"Other")+'</td><td>'+fmt(t.bid_end_date)+'</td><td><span class="tag priority">'+esc(t.verification_status||"Needs official GeM + PDF verification")+'</span><br><span class="tag">'+((daysFromNow(t.bid_end_date)!==null&&daysFromNow(t.bid_end_date)<0)?"Expired / historical":"Deadline not confirmed expired")+'</span></td></tr>').join(""):'<tr><td colspan="6" class="empty">No active unverified leads.</td></tr>';
+  const pending=getPendingFiltered();
+  $("pendingRows").innerHTML=pending.length?pending.map(t=>'<tr><td>'+esc(t.title||"Untitled bid")+'<br><small>'+esc(t.bid_number||"Bid number unavailable")+'</small></td><td>'+esc(t.buyer||"—")+'</td><td>'+esc(t.location||"—")+'</td><td>'+esc(t.category||"Other")+'</td><td>'+fmt(t.bid_end_date)+'</td><td><span class="tag priority">'+esc(t.verification_status||"Needs official GeM + PDF verification")+'</span><br><span class="tag">'+((daysFromNow(t.bid_end_date)!==null&&daysFromNow(t.bid_end_date)<0)?"Expired / historical":"Deadline not confirmed expired")+'</span></td></tr>').join(""):'<tr><td colspan="6" class="empty">No unverified or historical records match these filters.</td></tr>';
   $("pendingPanel").hidden=false;
   $("rows").innerHTML=list.length?list.map(t=>{
     
@@ -61,7 +67,7 @@ function render(){
       : '<small>Original GeM PDF copy is not available yet. No external redirect is used.</small>';
     return '<tr><td>'+pdfActions+'<br><b>'+esc(t.title||"Untitled bid")+'</b><br><small>'+esc(t.bid_number||"Bid number unavailable")+'</small><br><span class="tag">'+(isQualified(t)?(t.source_type==="Official GeM public listing"?"Verified GeM + original PDF":"Verified PDF · Manual GeM import"):"UNVERIFIED LEAD · GeM/PDF pending")+'</span>'+(t.verification_status?'<br><span class="tag priority">'+esc(t.verification_status)+'</span>':'')+'</td><td>'+esc(t.buyer||"—")+(t.office_name?'<br><small>Office: '+esc(t.office_name)+'</small>':'')+(t.is_priority?' <span class="tag priority">PRIORITY</span>':'')+'</td><td>'+esc(t.location||"—")+'</td><td><span class="tag">'+esc(t.category||"Other")+'</span></td><td>'+fmt(t.bid_end_date)+'</td><td>'+fmt(t.first_seen)+'</td></tr>';
   }).join(""):'<tr><td colspan="6" class="empty">No tenders match these filters.</td></tr>';
-  $("foot").textContent='Showing '+list.length+' PDF-verified records only · Last scan: '+(status.last_scan_ist||"not yet run")+' · '+(status.warning||"");
+  $("foot").textContent='Showing '+list.length+' verified active records and '+pending.length+' unverified / historical records matching the current filters · Last online attempt: '+(status.last_scan_ist||"not yet run");
   $("rows").onclick=e=>{const preview=e.target.closest("button[data-pdf]");if(preview){viewPdf(preview.getAttribute("data-pdf"),preview.getAttribute("data-title"));return;}const download=e.target.closest("button[data-download-pdf]");if(download)downloadOriginalPdf(download.getAttribute("data-download-pdf"),download.getAttribute("data-filename"),download);};
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -84,8 +90,16 @@ function closePdf(){$("pdfFrame").src="about:blank";$("pdfDialog").close();}
 async function load(){try{let [a,b]=await Promise.all([fetch("/data/tenders.json?x="+Date.now(),{cache:"no-store"}),fetch("/data/status.json?x="+Date.now(),{cache:"no-store"})]);if(!a.ok)throw new Error("tenders.json HTTP "+a.status);if(!b.ok)throw new Error("status.json HTTP "+b.status);tenders=dedupeTenders(await a.json());status=await b.json();const activeTenders=tenders.filter(isQualified).filter(x=>{const d=daysFromNow(x.bid_end_date);return d===null||d>=0;});$("total").textContent=activeTenders.length;$("newCount").textContent=activeTenders.filter(isRecentlyAdded).length;$("closing").textContent=activeTenders.filter(x=>{const d=daysFromNow(x.bid_end_date);return d!==null&&d>=0&&d<=7}).length;$("priority").textContent=activeTenders.filter(isPriorityBuyer).length;
 $("scanStatus").textContent=status.last_scan_success===false?"Scan failed · "+(status.last_scan_ist||"check warning"):status.last_scan_ist?"Last scan "+status.last_scan_ist:"Waiting for first scan";
 $("dot").classList.toggle("ok",status.last_scan_success===true);
-if(status.last_scan_success===false){$("scanWarning").hidden=false;const localNote=status.last_local_import_success===true?" Local PDF import: successful ("+(status.local_imported_count||0)+" record(s)).":status.last_local_import_success===false?" Local PDF import needs review: "+(status.local_import_warning||"see local log"):"";$("scanWarningText").textContent="Last online attempt: "+(status.last_scan_ist||"unknown")+". Last successful online scan: "+(status.last_success_ist||"None recorded")+". "+(status.warning||"Previous data has been preserved; current GeM availability is not confirmed.")+localNote;}
-else{$("scanWarning").hidden=true;}
+const onlineFailed=status.last_scan_success===false;const localImportReported=typeof status.last_local_import_success==="boolean";const localImportFailed=status.last_local_import_success===false;
+if(onlineFailed||localImportReported){
+  $("scanWarning").hidden=false;
+  const messages=[];
+  if(onlineFailed)messages.push("Online GeM scan incomplete. Last attempt: "+(status.last_scan_ist||"unknown")+". Last successful online scan: "+(status.last_success_ist||"none recorded")+". "+(status.warning||"Previous data was preserved."));
+  else if(status.last_scan_success===true)messages.push("Online GeM scan completed successfully at "+(status.last_scan_ist||"the last recorded scan")+".");
+  if(status.last_local_import_success===true)messages.push("Local PDF import successful: "+(status.local_imported_count||0)+" record(s) imported at "+(status.last_local_import_ist||"the last recorded import")+".");
+  else if(localImportFailed)messages.push("Local PDF import needs attention: "+(status.local_import_warning||"see the local scan log")+".");
+  $("scanWarningText").textContent=messages.join(" ");
+}else{$("scanWarning").hidden=true;}
 render();}catch(e){$("rows").innerHTML='<tr><td colspan="7" class="empty">Tender data load failed: '+esc(e.message)+'. Please refresh later; no new tender data is being claimed.</td></tr>';$("pendingPanel").hidden=false;$("pendingRows").innerHTML='<tr><td colspan="6" class="empty">Previous records could not be loaded: '+esc(e.message)+'</td></tr>';$("scanWarning").hidden=false;$("scanWarningText").textContent="Dashboard data could not be loaded: "+e.message;$("scanStatus").textContent="Dashboard data load failed";}}
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));b.classList.add("active");active=b.dataset.tab;render();}));["search","category","location","buyer"].forEach(id=>$(id).addEventListener("input",render));load();
 </script></body></html>
