@@ -256,7 +256,7 @@ class FailClosedPublicationTests(unittest.TestCase):
         ]
         (data_dir / "tenders.json").write_text(json.dumps(previous), encoding="utf-8")
         (data_dir / "status.json").write_text(
-            json.dumps({"last_success_ist": "04-Dec-2026 10:00:00 AM IST"}),
+            json.dumps({"last_success_ist": "04-Dec-2026 10:00:00 AM IST", "last_local_import_success": True, "last_local_import_ist": "04-Dec-2026 09:00:00 AM IST", "local_import_status": "success", "local_imported_count": 2, "local_import_warning": ""}),
             encoding="utf-8",
         )
         return previous
@@ -286,6 +286,8 @@ class FailClosedPublicationTests(unittest.TestCase):
             self.assertEqual(status["scan_status"], "blocked_challenge")
             self.assertEqual(status["buyers_completed"], 1)
             self.assertEqual(status["last_success_ist"], "04-Dec-2026 10:00:00 AM IST")
+            self.assertTrue(status["last_local_import_success"])
+            self.assertEqual(status["local_imported_count"], 2)
 
     def test_complete_zero_match_scan_clears_verified_snapshot_but_keeps_unverified_leads(self):
         with tempfile.TemporaryDirectory() as tmp:
