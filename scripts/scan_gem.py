@@ -702,12 +702,14 @@ def main():
                 "Detail/PDF verification incomplete; previous tender data preserved. "
                 + " | ".join(counters["warnings"][:3])
             )
-        if counters["pages_scanned"] == 0 or counters["records_seen"] == 0:
-            raise RuntimeError("No GeM search pages or records were received; previous tender data preserved.")
-        if counters["pdfs_checked"] == 0:
+        if counters["pages_scanned"] == 0:
+            raise RuntimeError("No GeM search pages were received; previous tender data preserved.")
+        # A complete search can legitimately return zero records for all three buyers.
+        # It is distinct from a challenge (which exits before page 1) or a partial scan.
+        if counters["records_seen"] == 0 and counters["pages_scanned"] < len(BUYERS):
+            raise RuntimeError("Not all buyer searches returned a page; previous tender data preserved.")
+        if counters["records_seen"] > 0 and counters["pdfs_checked"] == 0:
             raise RuntimeError("No official GeM PDFs were verified; previous tender data preserved.")
-        if not found:
-            raise RuntimeError("No tender passed all verification rules; previous tender data preserved.")
         for item in found.values():
             errors = verified_record_errors(item)
             if errors:
@@ -723,6 +725,15 @@ def main():
             key: item for key, item in found.items()
             if bid_is_active(item.get("bid_end_date", ""))
         }
+        # Preserve secondary/unverified leads in their separate dashboard section.
+        # A complete scan only replaces the verified live snapshot; it must not erase
+        # manually curated leads that the online collector cannot independently verify.
+        for key, item in previous.items():
+            if not (
+                item.get("source_type") == "Official GeM public listing"
+                and item.get("pdf_verified") is True
+            ):
+                active_found.setdefault(key, item)
         output = sorted(
             active_found.values(),
             key=lambda item: (item.get("bid_end_date") or "9999", item.get("buyer_code", ""), item.get("title", "")),
@@ -741,7 +752,7 @@ def main():
                     pdf_file.unlink()
         status = {
             "last_scan_success": True,
-            "scan_status": "success",
+            "scan_status": "success" if found else "success_no_matches",
             "last_scan_ist": now_ist().strftime("%d-%b-%Y %I:%M:%S %p IST"),
             "last_success_ist": now_ist().strftime("%d-%b-%Y %I:%M:%S %p IST"),
             "last_verified_sync": now_ist().strftime("%d-%b-%Y %I:%M:%S %p IST"),
