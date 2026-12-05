@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import hashlib
 from html.parser import HTMLParser
 from urllib.parse import urljoin
 from io import BytesIO
@@ -100,7 +101,11 @@ def save_original_pdf(content: bytes, bid_number: str, data_dir: Path | None = N
         data_dir = Path(__file__).resolve().parents[1] / "data"
     target_dir = Path(data_dir) / "pdfs"
     target_dir.mkdir(parents=True, exist_ok=True)
-    target = target_dir / safe_pdf_filename(bid_number)
+    base_name = safe_pdf_filename(bid_number)
+    digest = hashlib.sha256(content).hexdigest()[:12]
+    # Content-addressed filenames ensure a later/incomplete scan cannot overwrite
+    # the exact PDF referenced by the previously published tender snapshot.
+    target = target_dir / (base_name[:-4] + "_" + digest + ".pdf")
     temporary = target.with_name(target.name + ".tmp")
     try:
         temporary.write_bytes(content)
