@@ -669,12 +669,32 @@ def main():
     status_path = DATA / "status.json"
     try:
         old = json.loads(tenders_path.read_text(encoding="utf-8"))
-    except Exception:
+        if not isinstance(old, list):
+            raise ValueError("data/tenders.json must contain a JSON array")
+    except FileNotFoundError:
         old = []
+    except Exception as exc:
+        print(
+            json.dumps({
+                "last_scan_success": False,
+                "scan_status": "failed_existing_data",
+                "warning": "Existing tender data could not be read; no scan or data replacement was attempted: " + str(exc)[:250],
+            }, indent=2),
+            file=sys.stderr,
+        )
+        sys.exit(2)
     try:
         previous_status = json.loads(status_path.read_text(encoding="utf-8"))
-    except Exception:
+        if not isinstance(previous_status, dict):
+            raise ValueError("data/status.json must contain a JSON object")
+    except FileNotFoundError:
         previous_status = {}
+    except Exception as exc:
+        print(
+            "Existing scan status could not be read; no scan was attempted: " + str(exc),
+            file=sys.stderr,
+        )
+        sys.exit(2)
     previous = dedupe_records(old)
     counters = {
         "buyers_completed": 0,
