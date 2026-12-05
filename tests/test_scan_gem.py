@@ -178,7 +178,7 @@ class BuyerAndCategoryTests(unittest.TestCase):
         self.assertEqual(location_matches("Mumbai 600001"), [])
         self.assertEqual(location_matches("Palghar 400094"), [])
         self.assertEqual(location_matches("Tarapur 400703"), [])
-        self.assertEqual(location_matches("Mumbai 400094 Buyer Added Bid Specific Terms and Conditions Palghar 401504"), ["Mumbai"])
+        self.assertEqual(location_matches(location_evidence_text("Consignees/Reporting Officer and Quantity Mumbai 400094 Buyer Added Bid Specific Terms and Conditions Palghar 401504")), ["Mumbai"])
 
 
 class PdfLinkTests(unittest.TestCase):
