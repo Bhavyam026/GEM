@@ -32,7 +32,7 @@ The importer currently supports **PDF + JSON manifest**. It does not claim to pa
       "category": "CCTV & Surveillance",
       "bid_end_date": "2026-12-20T17:00:00+05:30",
       "pdf_file": "GEM_2026_B_1234567.pdf",
-      "official_listing_url": "https://bidplus.gem.gov.in/advance-search",
+      "official_listing_url": "https://bidplus.gem.gov.in/showbidDocument/12345678",
       "official_pdf_url": "https://bidplus.gem.gov.in/showbidDocument/12345678"
     }
   ]
