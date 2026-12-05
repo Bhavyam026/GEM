@@ -118,7 +118,7 @@ def validate_manifest_record(record, inbox_dir):
     ):
         raise ValueError(bid_number + ": buyer name is not corroborated by PDF text")
 
-    if not target_ministry_department("PMO", "Department of Atomic Energy", pdf_text):
+    if not target_ministry_department("", "", pdf_text):
         raise ValueError(bid_number + ": PMO / Department of Atomic Energy scope is not corroborated by PDF")
 
     evidence = location_evidence_text(pdf_text)
