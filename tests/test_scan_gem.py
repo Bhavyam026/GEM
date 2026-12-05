@@ -5,7 +5,9 @@ import json
 from urllib.parse import parse_qs
 from pathlib import Path
 
+import scripts.scan_gem as scan_module
 from scripts.scan_gem import (
+    AccessChallengeError,
     normalize_bid_number, record_key, dedupe_records,
     buyer_matches, category_for, location_matches, q_tier_for, office_name_for, bid_is_active,
     target_ministry_department, location_evidence_text, BUYERS, GeMSession, SEARCH_API, ADVANCE_SEARCH, TextOnly,
@@ -230,6 +232,105 @@ class PdfLinkTests(unittest.TestCase):
         parser = TenderLinks("https://bidplus.gem.gov.in/showbidDocument/1")
         parser.feed(html)
         self.assertEqual(parser.links, ["https://bidplus.gem.gov.in/download/abc.pdf"])
+
+
+class FailClosedPublicationTests(unittest.TestCase):
+    def _prepare_state(self, data_dir):
+        data_dir.mkdir(parents=True, exist_ok=True)
+        previous = [
+            {
+                "bid_number": "GEM/2026/B/1111111",
+                "title": "Previously verified tender",
+                "buyer_code": "BARC",
+                "source_type": "Official GeM public listing",
+                "pdf_verified": True,
+                "pdf_local_path": "data/pdfs/GEM_2026_B_1111111.pdf",
+            },
+            {
+                "bid_number": "GEM/2026/B/2222222",
+                "title": "Secondary unverified lead",
+                "buyer_code": "AEES",
+                "source_type": "Secondary listing",
+                "pdf_verified": False,
+            },
+        ]
+        (data_dir / "tenders.json").write_text(json.dumps(previous), encoding="utf-8")
+        (data_dir / "status.json").write_text(
+            json.dumps({"last_success_ist": "04-Dec-2026 10:00:00 AM IST"}),
+            encoding="utf-8",
+        )
+        return previous
+
+    def test_partial_buyer_challenge_never_replaces_previous_tenders(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data_dir = root / "data"
+            previous = self._prepare_state(data_dir)
+
+            class FakeSession:
+                def init(self):
+                    return None
+
+            with patch.object(scan_module, "ROOT", root), \
+                 patch.object(scan_module, "DATA", data_dir), \
+                 patch.object(scan_module, "GeMSession", FakeSession), \
+                 patch.object(scan_module, "scan_buyer", side_effect=[{}, AccessChallengeError("HTTP 403")]), \
+                 patch.object(scan_module.time, "sleep"):
+                with self.assertRaises(SystemExit) as raised:
+                    scan_module.main()
+
+            self.assertEqual(raised.exception.code, 2)
+            after = json.loads((data_dir / "tenders.json").read_text(encoding="utf-8"))
+            status = json.loads((data_dir / "status.json").read_text(encoding="utf-8"))
+            self.assertEqual(after, previous)
+            self.assertEqual(status["scan_status"], "blocked_challenge")
+            self.assertEqual(status["buyers_completed"], 1)
+            self.assertEqual(status["last_success_ist"], "04-Dec-2026 10:00:00 AM IST")
+
+    def test_complete_zero_match_scan_clears_verified_snapshot_but_keeps_unverified_leads(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data_dir = root / "data"
+            previous = self._prepare_state(data_dir)
+
+            class FakeSession:
+                def init(self):
+                    return None
+
+            def empty_buyer(session, buyer_key, counters):
+                counters["pages_scanned"] += 1
+                return {}
+
+            with patch.object(scan_module, "ROOT", root), \
+                 patch.object(scan_module, "DATA", data_dir), \
+                 patch.object(scan_module, "GeMSession", FakeSession), \
+                 patch.object(scan_module, "scan_buyer", side_effect=empty_buyer), \
+                 patch.object(scan_module.time, "sleep"):
+                scan_module.main()
+
+            after = json.loads((data_dir / "tenders.json").read_text(encoding="utf-8"))
+            status = json.loads((data_dir / "status.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(after), 1)
+            self.assertEqual(after[0]["bid_number"], "GEM/2026/B/2222222")
+            self.assertEqual(status["scan_status"], "success_no_matches")
+            self.assertEqual(status["buyers_completed"], 3)
+            self.assertTrue(status["last_scan_success"])
+
+    def test_corrupt_existing_tenders_file_is_never_replaced(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data_dir = root / "data"
+            data_dir.mkdir()
+            corrupt = b'{"not":"a tender array"'
+            (data_dir / "tenders.json").write_bytes(corrupt)
+            (data_dir / "status.json").write_text("{}", encoding="utf-8")
+            with patch.object(scan_module, "ROOT", root), patch.object(scan_module, "DATA", data_dir):
+                with self.assertRaises(SystemExit) as raised:
+                    scan_module.main()
+            self.assertEqual(raised.exception.code, 2)
+            self.assertEqual((data_dir / "tenders.json").read_bytes(), corrupt)
+
+
 
 
 if __name__ == "__main__":
