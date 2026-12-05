@@ -6,7 +6,9 @@ on:
       - ".github/workflows/advance-search-tests.yml"
       - "scripts/scan_gem.py"
       - "scripts/pdf_extract.py"
+      - "scripts/import_local.py"
       - "tests/test_scan_gem.py"
+      - "tests/test_import_local.py"
       - "requirements.txt"
   workflow_dispatch:
 permissions:
