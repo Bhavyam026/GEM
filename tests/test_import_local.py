@@ -75,6 +75,32 @@ class LocalPdfImportTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Q3"):
                 import_local.validate_manifest_record(self.record, self.inbox)
 
+    def test_buyer_acronym_in_delivery_text_cannot_override_buyer_field(self):
+        text = self.pdf_text.replace(
+            "Organisation Name: Bhabha Atomic Research Centre",
+            "Organisation Name: Nuclear Power Corporation of India Limited",
+        )
+        with patch.object(import_local, "extract_pdf_text", return_value=text):
+            with self.assertRaisesRegex(ValueError, "buyer organisation field"):
+                import_local.validate_manifest_record(self.record, self.inbox)
+
+    def test_tender_title_must_be_present_in_pdf(self):
+        bad = dict(self.record, title="Supply of unrelated office furniture")
+        with self.assertRaisesRegex(ValueError, "tender title"):
+            import_local.validate_manifest_record(bad, self.inbox)
+
+    def test_ministry_and_department_must_match_their_labelled_fields(self):
+        text = self.pdf_text.replace(
+            "Department: Department of Atomic Energy",
+            "Department: Ministry of Defence",
+        ).replace(
+            "Buyer Added Bid Specific Terms and Conditions",
+            "Buyer Added Bid Specific Terms and Conditions mention Department of Atomic Energy",
+        )
+        with patch.object(import_local, "extract_pdf_text", return_value=text):
+            with self.assertRaisesRegex(ValueError, "labelled Ministry / Department"):
+                import_local.validate_manifest_record(self.record, self.inbox)
+
     def test_wrong_buyer_is_rejected(self):
         bad = dict(self.record, buyer_code="NPCIL")
         with self.assertRaisesRegex(ValueError, "buyer name"):
