@@ -81,12 +81,12 @@ exit /b 15
 
 :install_requirements
 echo Installing scanner dependency...
-py -3.8 -m pip install -r "%REPO_DIR%requirements.txt"
+py -3.8 -m pip install -r "%REPO_DIR%\requirements.txt"
 if errorlevel 1 goto install_failed
 
 :run_scan
 echo Running official GeM Advance Search collector...
-py -3.8 "%REPO_DIR%scripts\scan_gem.py"
+py -3.8 "%REPO_DIR%\scripts\scan_gem.py"
 set "SCAN_RESULT=%ERRORLEVEL%"
 
 echo Staging tender data and scan status...
