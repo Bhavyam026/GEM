@@ -25,8 +25,8 @@ header{padding:28px max(20px,calc((100vw - 1200px)/2));border-bottom:1px solid v
 <nav class="tabs"><button class="tab active" data-tab="all">All Tenders</button><button class="tab" data-tab="new">New Tenders</button><button class="tab" data-tab="closing">Closing Soon</button><button class="tab" data-tab="priority">Priority Buyers</button></nav>
 <div class="tablewrap"><table><thead><tr><th>Bid / Tender</th><th>Buyer</th><th>Location</th><th>Category</th><th>Bid end</th><th>Added</th></tr></thead><tbody id="rows"><tr><td colspan="6" class="empty">Loading tender data…</td></tr></tbody></table></div>
 <section class="panel" id="pendingPanel" style="margin-top:18px">
-<h2 style="font-size:18px;margin:0 0 6px">Pending Verification</h2>
-<p>Potential leads from previously collected records. These are <b>not confirmed official GeM matches</b> and must not be treated as verified tenders until the official GeM bid and original PDF are checked.</p>
+<h2 style="font-size:18px;margin:0 0 6px">Previous / Unverified Records</h2>
+<p>Historical and pending records are shown here for reference. Expired bids are kept out of the active verified tender list. These records are <b>not confirmed official GeM matches</b> until the official GeM bid and original PDF are checked.</p>
 <div class="tablewrap"><table><thead><tr><th>Bid / Tender</th><th>Buyer</th><th>Reported location</th><th>Category</th><th>Bid end</th><th>Status</th></tr></thead><tbody id="pendingRows"><tr><td colspan="6" class="empty">Loading pending leads…</td></tr></tbody></table></div>
 </section>
 <div class="foot" id="foot">New = added in last 7 days · Closing Soon = deadline within 7 days · Expired bids are hidden from active lists. Secondary listings are not official confirmation.</div>
@@ -47,8 +47,8 @@ function getFiltered(){let q=$("search").value.toLowerCase(),cat=$("category").v
 return tenders.filter(isQualified).filter(t=>{let text=[t.title,t.bid_number,t.buyer,t.location].join(" ").toLowerCase();let days=daysFromNow(t.bid_end_date);let activeBid=days===null||days>=0;return activeBid&&(!q||text.includes(q))&&(!cat||t.category===cat)&&(!loc||(t.location||"").toLowerCase().includes(loc.toLowerCase()))&&(!buy||(t.buyer||"").toUpperCase().includes(buy))&&(active!=="new"||isRecentlyAdded(t))&&(active!=="closing"||days!==null&&days>=0&&days<=7)&&(active!=="priority"||isPriorityBuyer(t));});}
 function render(){
   const list=getFiltered();
-  const pending=tenders.filter(t=>!isQualified(t)).filter(t=>{const d=daysFromNow(t.bid_end_date);return d===null||d>=0;});
-  $("pendingRows").innerHTML=pending.length?pending.map(t=>'<tr><td>'+esc(t.title||"Untitled bid")+'<br><small>'+esc(t.bid_number||"Bid number unavailable")+'</small></td><td>'+esc(t.buyer||"—")+'</td><td>'+esc(t.location||"—")+'</td><td>'+esc(t.category||"Other")+'</td><td>'+fmt(t.bid_end_date)+'</td><td><span class="tag priority">Pending official GeM + PDF verification</span></td></tr>').join(""):'<tr><td colspan="6" class="empty">No active unverified leads.</td></tr>';
+  const pending=tenders.filter(t=>!isQualified(t));
+  $("pendingRows").innerHTML=pending.length?pending.map(t=>'<tr><td>'+esc(t.title||"Untitled bid")+'<br><small>'+esc(t.bid_number||"Bid number unavailable")+'</small></td><td>'+esc(t.buyer||"—")+'</td><td>'+esc(t.location||"—")+'</td><td>'+esc(t.category||"Other")+'</td><td>'+fmt(t.bid_end_date)+'</td><td><span class="tag priority">Pending official GeM + PDF verification</span><br><span class="tag">'+((daysFromNow(t.bid_end_date)!==null&&daysFromNow(t.bid_end_date)<0)?"Expired / historical":"Deadline not confirmed expired")+'</span></td></tr>').join(""):'<tr><td colspan="6" class="empty">No active unverified leads.</td></tr>';
   $("pendingPanel").hidden=pending.length===0;
   $("rows").innerHTML=list.length?list.map(t=>{
     
