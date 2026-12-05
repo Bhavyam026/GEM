@@ -1,51 +1,71 @@
 # GeM Mumbai–Palghar Tender Tracker
 
-A public dashboard and scheduled collector for ongoing GeM bids relevant to Mumbai, Palghar and Boisar.
+A free dashboard and local collector for NPCIL, BARC and AEES GeM tenders relevant to Mumbai, Navi Mumbai, Palghar, Boisar and Tarapur.
 
-## Strict search scope
+## Scope and verification
 
-The collector searches these buyers one at a time using their full official names, and rejects records unless the buyer is confirmed in public bid/detail/document text:
+- Buyers: Nuclear Power Corporation of India Limited (NPCIL), Bhabha Atomic Research Centre (BARC), Atomic Energy Education Society (AEES).
+- Categories: AMC & maintenance, CCTV & surveillance, networking, electrical, fire safety and IT assets.
+- **CCTV only:** Q3 is required. CCTV Q1/Q2 or missing/conflicting Q-tier evidence is rejected or held for review.
+- Other categories do not have a Q3 restriction.
+- Geography must be evidenced in the official PDF's consignee/delivery/installation section, not incidental mentions elsewhere.
+- Active records require a valid GeM Bid Number, title, deadline, buyer, category, location evidence and unchanged original PDF.
+- Secondary listings remain visibly unverified and are not counted as verified matches.
 
-1. Nuclear Power Corporation of India Limited (NPCIL)
-2. Bhabha Atomic Research Centre (BARC)
-3. Atomic Energy Education Society (AEES)
+## Online scanner
 
-No other buyers are retained. Categories are AMC & maintenance, CCTV & surveillance, networking, electrical, fire safety and IT assets. AMC coverage includes annual/comprehensive maintenance contracts, CAMC, CMC and operation & maintenance (O&M) bids. Only explicitly identified GeM Q3-tier tenders are eligible; Q2 and other tiers are excluded, while missing or conflicting tier evidence is held for manual review. Geography must be evidenced by text extracted from the exact official GeM PDF downloaded for the bid: Mumbai (including relevant 400xxx PINs), Palghar district (401xxx PINs) or Boisar. A match found only in the search row or listing/detail-page HTML is not sufficient.
+`python scripts/scan_gem.py` uses the public GeM Advance Search interface. It does not bypass CAPTCHA, login, OTP, rate limits or access challenges. An incomplete run preserves the existing tender file and exits non-zero. A successful complete scan with zero matches must be treated separately from a blocked or incomplete scan; the current public collector remains conservative and does not publish zero-match results until the complete-scan behavior is explicitly validated.
 
-The collector paginates each buyer search through the portal-reported result count. An unexpectedly empty page, page safety-limit breach, network error, portal markup change or access challenge marks the scan incomplete. Incomplete scans preserve the previous tender data rather than publishing a partial result.
+## Local manual PDF import (free fallback)
 
-## PDF handling
+If GeM blocks automated access, download the original bid PDF manually in Chrome from the official GeM portal. Do not edit or re-save the PDF. Put the PDF and a JSON manifest in `inbox/`.
 
-- A PDF link is published only if it is hosted on the official `bidplus.gem.gov.in` domain and the downloaded response begins with the PDF file signature.
-- PDF text is extracted with pypdf. Scanned/image-only PDFs are flagged for manual review; OCR is not silently assumed.
-- Third-party listing/document URLs are never labelled as verified GeM PDFs.
-- Secondary-source candidates may remain visible with a clear pending-verification label until an official scan confirms them.
+The importer currently supports **PDF + JSON manifest**. It does not claim to parse arbitrary saved HTML, CSV or XLSX exports. A manifest must be named `*.json` and have this shape:
 
-## Dashboard
-
-The static dashboard reads `data/tenders.json` and `data/status.json`. Enable GitHub Pages from **Settings → Pages → Deploy from a branch → main → /(root)**, or use the included Pages workflow.
-
-## Schedule
-
-Monday–Saturday, hourly from 9:00 AM through 6:00 PM IST. GitHub Actions cron:
-
-```cron
-30 3-12 * * 1-6
+```json
+{
+  "records": [
+    {
+      "bid_number": "GEM/2026/B/1234567",
+      "title": "Supply and installation of CCTV system",
+      "buyer_code": "BARC",
+      "category": "CCTV & Surveillance",
+      "bid_end_date": "2026-12-20T17:00:00+05:30",
+      "pdf_file": "GEM_2026_B_1234567.pdf",
+      "official_listing_url": "https://bidplus.gem.gov.in/advance-search",
+      "official_pdf_url": "https://bidplus.gem.gov.in/showbidDocument/12345678"
+    }
+  ]
+}
 ```
 
-GitHub scheduled runs are best-effort and can be delayed. The runner needs network access to GeM's public BidPlus host. If GeM refuses or blocks the runner's connection, code cannot safely bypass that restriction; the dashboard will show a failed scan and preserve the previous data.
+Copy the bid details and exact official GeM URLs from the tender's GeM page. The importer checks that the PDF is a real PDF, contains the Bid Number and buyer, confirms PMO / Department of Atomic Energy in the PDF, finds target geography in the consignee/delivery section, corroborates the deadline, and checks the category. For CCTV it requires explicit Q3 evidence. Image-only PDFs or missing fields fail closed and require manual review.
 
-## Run locally
+The PDF is archived byte-for-byte under `data/pdfs/`; SHA-256 and byte size are stored with the record. A manual import is labelled separately from a live public GeM scan: it is operator-attested, not proof that the portal was automatically scanned. Successful imports merge into existing data and do not delete other records because an inbox is not a complete search snapshot.
 
-Python 3.11+:
+Run manually from the repository root:
 
-```bash
-pip install -r requirements.txt
-python scripts/scan_gem.py
-python -m unittest discover -s tests -v
+```bat
+py -3.8 scripts/import_local.py --input-dir inbox
+```
+
+The existing `run_local_scan.bat` runs the online scan and then processes this inbox. If there are no JSON manifests, the import step is a no-op. The runner publishes data/status changes to GitHub; Render serves the static dashboard.
+
+## Scheduling
+
+The Windows Task Scheduler runner is configured for daily 11:00 AM local execution. This schedules the program, not successful GeM retrieval. If GeM returns an access challenge, the online scan remains blocked; manual PDF import can still process files already placed in `inbox/`.
+
+## Python compatibility and tests
+
+Target local runtime: Python 3.8.10.
+
+```bat
+py -3.8 -m pip install -r requirements.txt
+py -3.8 -m unittest discover -s tests -v
 ```
 
 ## Data files
 
-- `data/tenders.json`: deduplicated tender records.
-- `data/status.json`: last scan result, timestamp, page counts and warnings.
+- `data/tenders.json`: verified records and clearly labelled unverified leads.
+- `data/status.json`: online scan status plus local import status.
+- `data/pdfs/`: original PDF bytes; only cleaned up by the complete online scanner after a successful full scan.
