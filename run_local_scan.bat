@@ -105,6 +105,11 @@ echo Running official GeM Advance Search collector...
 py -3.8 "%REPO_DIR%\scripts\scan_gem.py"
 set "SCAN_RESULT=%ERRORLEVEL%"
 
+echo Running local GeM PDF import from inbox...
+py -3.8 "%REPO_DIR%\scripts\import_local.py" --input-dir "%REPO_DIR%\inbox"
+set "IMPORT_RESULT=%ERRORLEVEL%"
+if not "%IMPORT_RESULT%"=="0" echo WARNING: Local PDF import failed verification; existing tender data was preserved.
+
 echo Staging tender data and scan status...
 git -C "%REPO_DIR%" add -A data
 if errorlevel 1 goto add_failed
@@ -126,14 +131,15 @@ git -C "%REPO_DIR%" push origin main
 if errorlevel 1 goto push_failed
 
 echo GitHub updated. The dashboard can now receive the published scan status and data.
-if "%SCAN_RESULT%"=="0" goto scan_done
-echo WARNING: Scan was incomplete. Previous tender data should remain preserved.
-:scan_done
-exit /b %SCAN_RESULT%
+if not "%SCAN_RESULT%"=="0" echo WARNING: Online GeM scan was incomplete. Existing tender data was preserved.
+if not "%SCAN_RESULT%"=="0" exit /b %SCAN_RESULT%
+if not "%IMPORT_RESULT%"=="0" exit /b %IMPORT_RESULT%
+exit /b 0
 
 :no_changes
 echo No tender/status changes to publish.
-exit /b %SCAN_RESULT%
+if not "%SCAN_RESULT%"=="0" exit /b %SCAN_RESULT%
+exit /b %IMPORT_RESULT%
 
 :add_failed
 echo ERROR: Could not stage tender data.
