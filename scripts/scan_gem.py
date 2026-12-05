@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sys
 import time
@@ -273,6 +274,69 @@ def parse_date(value):
                 pass
     return value
 
+def valid_bid_number(value):
+    return bool(re.fullmatch(r"GEM/\\d{4}/B/\\d+", clean(value), re.I))
+
+
+def valid_deadline(value):
+    value = clean(value)
+    if not value:
+        return False
+    try:
+        if re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", value):
+            datetime.strptime(value, "%Y-%m-%d")
+            return True
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return parsed.tzinfo is not None
+    except (TypeError, ValueError):
+        return False
+
+
+def verified_record_errors(record):
+    """Reject records unless identity, scope, geography, deadline and original PDF are verified."""
+    errors = []
+    if not valid_bid_number(record.get("bid_number")):
+        errors.append("invalid or missing GeM Bid Number")
+    if not clean(record.get("title")):
+        errors.append("missing tender title")
+    if not valid_deadline(record.get("bid_end_date")):
+        errors.append("missing or invalid bid end date")
+    if record.get("buyer_code") not in BUYERS:
+        errors.append("buyer is outside NPCIL/BARC/AEES scope")
+    if record.get("source_type") != "Official GeM public listing":
+        errors.append("source is not the official GeM listing")
+    if record.get("pdf_verified") is not True:
+        errors.append("official PDF is not verified")
+    pdf_path = clean(record.get("pdf_local_path"))
+    if not pdf_path.startswith("data/pdfs/") or ".." in Path(pdf_path).parts:
+        errors.append("PDF path is missing or outside data/pdfs")
+    else:
+        full_path = ROOT / pdf_path
+        try:
+            if not full_path.is_file() or not full_path.read_bytes().startswith(b"%PDF"):
+                errors.append("saved original PDF is missing or invalid")
+        except OSError:
+            errors.append("saved original PDF cannot be read")
+    if not clean(record.get("pdf_url")).startswith(BASE + "/"):
+        errors.append("PDF URL is not an official GeM URL")
+    if record.get("category") == "CCTV & Surveillance" and record.get("gem_category_tier") != "Q3":
+        errors.append("CCTV tender is not explicitly verified as Q3")
+    if not clean(record.get("location")):
+        errors.append("official PDF location evidence is missing")
+    return errors
+
+
+def write_json_atomic(path, value):
+    """Write JSON atomically so an interrupted run cannot truncate the last good file."""
+    temporary = path.with_name(path.name + ".tmp")
+    try:
+        temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        os.replace(str(temporary), str(path))
+    finally:
+        if temporary.exists():
+            temporary.unlink()
+
+
 def bid_is_active(value):
     """Keep date-only deadlines through the end of that IST day."""
     value = clean(value)
@@ -480,6 +544,9 @@ def scan_buyer(session, buyer_key, counters):
             if not bid_id:
                 continue
             bid_number = fields["bid_number"]
+            if not valid_bid_number(bid_number) or not fields["title"] or not fields["end"]:
+                counters["warnings"].append("Search result missing a valid Bid Number, title or closing date; record rejected")
+                continue
             key = record_key({"bid_number": bid_number, "url": BASE + "/showbidDocument/" + bid_id})
             if key in records:
                 continue
@@ -562,7 +629,7 @@ def scan_buyer(session, buyer_key, counters):
 
             record = {
                 "bid_number": bid_number,
-                "title": fields["title"] or fields["category_raw"] or "GeM tender",
+                "title": fields["title"],
                 "buyer": buyer_name,
                 "buyer_code": buyer_key,
                 "office_name": office_name,
@@ -635,10 +702,16 @@ def main():
                 "Detail/PDF verification incomplete; previous tender data preserved. "
                 + " | ".join(counters["warnings"][:3])
             )
+        if counters["pages_scanned"] == 0 or counters["records_seen"] == 0:
+            raise RuntimeError("No GeM search pages or records were received; previous tender data preserved.")
         if counters["pdfs_checked"] == 0:
-            raise RuntimeError(
-                "No official GeM PDFs were verified; previous tender data preserved."
-            )
+            raise RuntimeError("No official GeM PDFs were verified; previous tender data preserved.")
+        if not found:
+            raise RuntimeError("No tender passed all verification rules; previous tender data preserved.")
+        for item in found.values():
+            errors = verified_record_errors(item)
+            if errors:
+                raise RuntimeError("Tender failed publication verification (" + clean(item.get("bid_number")) + "): " + "; ".join(errors))
 
         for key, item in found.items():
             old_item = previous.get(key, {})
@@ -654,7 +727,7 @@ def main():
             active_found.values(),
             key=lambda item: (item.get("bid_end_date") or "9999", item.get("buyer_code", ""), item.get("title", "")),
         )
-        tenders_path.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        write_json_atomic(tenders_path, output)
         # Cleanup is deliberately after a complete successful scan only.
         keep_pdfs = {
             str(item.get("pdf_local_path", ""))
@@ -668,8 +741,10 @@ def main():
                     pdf_file.unlink()
         status = {
             "last_scan_success": True,
+            "scan_status": "success",
             "last_scan_ist": now_ist().strftime("%d-%b-%Y %I:%M:%S %p IST"),
             "last_success_ist": now_ist().strftime("%d-%b-%Y %I:%M:%S %p IST"),
+            "last_verified_sync": now_ist().strftime("%d-%b-%Y %I:%M:%S %p IST"),
             "scan_started_ist": started.strftime("%d-%b-%Y %I:%M:%S %p IST"),
             "buyers_scanned": ["NPCIL", "BARC", "AEES"],
             "pages_scanned": counters["pages_scanned"],
@@ -680,10 +755,18 @@ def main():
             "warning": "; ".join(counters["warnings"][:10]),
         }
     except Exception as exc:
+        if isinstance(exc, AccessChallengeError):
+            scan_status = "blocked_challenge"
+        elif counters["pages_scanned"] == 0 and counters["records_seen"] == 0:
+            scan_status = "no_verified_data"
+        else:
+            scan_status = "failed_verification"
         status = {
             "last_scan_success": False,
+            "scan_status": scan_status,
             "last_scan_ist": now_ist().strftime("%d-%b-%Y %I:%M:%S %p IST"),
             "last_success_ist": previous_status.get("last_success_ist", ""),
+            "last_verified_sync": previous_status.get("last_verified_sync", previous_status.get("last_success_ist", "")),
             "buyers_scanned": ["NPCIL", "BARC", "AEES"],
             "pages_scanned": counters["pages_scanned"],
             "records_seen": counters["records_seen"],
@@ -692,7 +775,7 @@ def main():
             "matches_saved": 0,
             "warning": "Scan incomplete; previous tender data preserved. " + str(exc)[:300],
         }
-    status_path.write_text(json.dumps(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_json_atomic(status_path, status)
     print(json.dumps(status, indent=2))
     if not status["last_scan_success"]:
         sys.exit(2)
