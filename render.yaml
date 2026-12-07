@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: gem
+    runtime: static
+    buildCommand: >-
+      mkdir -p public/data/pdfs &&
+      cp index.html public/index.html &&
+      cp data/tenders.json data/status.json public/data/ &&
+      if [ -d data/pdfs ]; then cp -R data/pdfs/. public/data/pdfs/; fi
+    staticPublishPath: ./public
+    autoDeploy: true
