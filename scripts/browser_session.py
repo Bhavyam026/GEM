@@ -88,9 +88,9 @@ class BrowserGeMSession:
                 "GeM advance-search form/CSRF field was not found. Portal markup may have changed."
             )
         patterns = (
-            r'name="csrf_bd_gem_nk"\\s+value="([^"]+)',
-            r'value="([^"]+)"\\s+name="csrf_bd_gem_nk"',
-            r"name='csrf_bd_gem_nk'\\s+value='([^']+)'",
+            r'name="csrf_bd_gem_nk"\s+value="([^"]+)',
+            r'value="([^"]+)"\s+name="csrf_bd_gem_nk"',
+            r"name='csrf_bd_gem_nk'\s+value='([^']+)'",
         )
         for pattern in patterns:
             match = re.search(pattern, html, re.I)
