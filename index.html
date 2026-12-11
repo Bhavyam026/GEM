@@ -15,6 +15,41 @@ header{padding:28px max(20px,calc((100vw - 1200px)/2));border-bottom:1px solid v
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.tab{cursor:pointer}.tab.active{background:#1d416b;border-color:#3979bb;color:white}
 .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:14px}table{border-collapse:collapse;width:100%;min-width:780px;background:#0e1726}th,td{text-align:left;padding:13px 14px;border-bottom:1px solid #1d2a3d;vertical-align:top}th{font-size:12px;color:#9fb2ca;text-transform:uppercase;letter-spacing:.07em;background:#121f32}td{font-size:14px}a{color:#8ec5ff;text-decoration:none}a:hover{text-decoration:underline}.tag{display:inline-block;padding:3px 8px;border-radius:20px;background:#1b314c;color:#b9d9ff;font-size:11px;margin:2px}.priority{background:#3b2d12;color:#fcd34d}.empty{text-align:center;padding:45px;color:var(--muted)}.foot{margin-top:18px;color:#718198;font-size:12px}.pdf-actions{display:flex;gap:6px;flex-wrap:wrap}.pdf-actions a,.pdf-actions button{border:1px solid #31577d;background:#142a42;color:#b9dcff;border-radius:7px;padding:6px 9px;font:inherit;font-size:12px;cursor:pointer}.pdf-actions a.download{border-color:#176b50;background:#103729;color:#9ff0cb}dialog{width:min(1000px,94vw);height:min(850px,92vh);padding:0;border:1px solid var(--line);border-radius:14px;background:#0e1726;color:var(--text)}dialog::backdrop{background:#020617d9}.pdf-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)}.pdf-head button{background:#1d416b;color:white;border:1px solid #3979bb;border-radius:8px;padding:7px 12px;cursor:pointer}dialog iframe{width:100%;height:calc(100% - 52px);border:0;background:white}
 .scan-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.scan-stat{border:1px solid var(--line);border-radius:10px;padding:11px;background:#0e1726}.scan-stat small{display:block;color:var(--muted)}.scan-stat strong{display:block;font-size:20px;margin-top:3px}.buyer-targets{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.buyer-targets span{border:1px solid var(--line);background:#0e1726;border-radius:999px;padding:5px 10px;font-size:12px;color:#cbd5e1}@media(max-width:700px){.scan-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:900px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:700px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}header{padding:22px 20px}}
+
+/* Dashboard refresh: readable, spacious tender workspace */
+body{font-size:16px;line-height:1.6;background:linear-gradient(135deg,#07111f 0%,#0b1728 55%,#101c2d 100%)}
+header{padding:26px clamp(18px,4vw,64px);background:rgba(8,17,31,.94);position:relative}
+header .hero{max-width:1440px;margin:0 auto;align-items:center}
+.brand{font-size:12px;letter-spacing:.22em}
+h1{font-size:clamp(28px,3vw,42px);margin:8px 0}
+.wrap{max-width:1440px;padding:30px clamp(16px,3vw,42px) 70px}
+.metrics{grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin:20px 0}
+.metric,.panel{border-radius:15px;box-shadow:0 10px 28px #02081755}
+.metric{padding:18px 20px;min-height:104px}
+.metric small{font-size:13px;line-height:1.35;display:block}
+.metric strong{font-size:34px;line-height:1.15}
+.controls{padding:14px;background:#101d2e;border:1px solid var(--line);border-radius:14px}
+.controls input,.controls select{font-size:14px;min-height:44px}
+.tabs{gap:10px;margin:20px 0 12px}
+.tab{padding:10px 17px;font-size:14px;font-weight:700;border-radius:10px}
+.tab.active{background:#1d4ed8;border-color:#60a5fa;box-shadow:0 4px 14px #1d4ed855}
+.tablewrap{border-radius:14px;background:#0d1726}
+th{font-size:12px;padding:15px 16px;white-space:nowrap}
+td{font-size:14px;padding:16px;line-height:1.55}
+tbody tr:hover{background:#14243a}
+#pendingPanel{margin-top:26px!important}
+#pendingPanel h2{font-size:20px!important}
+#scanWarning{padding:18px 20px}
+#scanDiagnostics{padding:20px}
+#visibilitySummary{padding:18px 20px}
+.section-intro{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:26px 0 12px}
+.section-intro h2{font-size:22px;margin:0;color:#f4f8ff}
+.section-intro p{font-size:14px;margin:3px 0 0}
+.status-chip{display:inline-block;padding:5px 9px;border-radius:7px;background:#183b2e;color:#9ff0cb;font-size:11px;font-weight:800;letter-spacing:.04em}
+.status-chip.pending{background:#493613;color:#ffdc85}
+.status-chip.old{background:#303b4d;color:#cbd5e1}
+@media(max-width:900px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:20px 14px 50px}}
+@media(max-width:520px){.metrics{grid-template-columns:1fr 1fr}.metric{padding:14px}.metric strong{font-size:28px}.scan-grid{grid-template-columns:1fr 1fr}.tab{padding:9px 11px}}
 </style></head>
 <body>
 <header><div class="hero"><div><div class="brand">TENDER INTELLIGENCE / INDIA</div><h1>GeM Mumbai–Palghar Tracker</h1><p>Official GeM watchlist for CCTV, networking, electrical, fire safety, IT & AMC tenders.</p><div class="pills"><span class="pill">📍 Mumbai + Palghar + Boisar</span><span class="pill">Scheduled scan: 1:00 PM IST · Monday–Saturday</span><span class="pill">Automatic GeM scan depends on portal access</span></div></div><div class="statusline"><span class="dot" id="dot"></span><span id="scanStatus">Loading scan status…</span></div></div></header>
@@ -23,7 +58,7 @@ header{padding:28px max(20px,calc((100vw - 1200px)/2));border-bottom:1px solid v
 <section class="metrics"><div class="metric"><small>All tracked records</small><strong id="allRecordCount">—</strong></div><div class="metric"><small>Verified active bids</small><strong id="total">—</strong></div><div class="metric"><small>Unverified / pending leads</small><strong id="pendingCount">—</strong></div><div class="metric"><small>New bids · incl. pending</small><strong id="newCount">—</strong></div><div class="metric"><small>Closing in 7 days · verified</small><strong id="closing">—</strong></div></section><div class="panel" id="visibilitySummary" style="margin:18px 0;border-color:#8a641d"><b>Bid visibility</b><p id="visibilityText">Loading verified and pending record counts…</p></div>
 <section class="panel" id="scanDiagnostics" style="margin:18px 0"><b>Automatic scan diagnostics</b><p id="scanDiagSummary">Loading latest scan details…</p><div class="scan-grid"><div class="scan-stat"><small>Buyer searches completed</small><strong id="buyersCompleted">—</strong></div><div class="scan-stat"><small>GeM result pages received</small><strong id="pagesScanned">—</strong></div><div class="scan-stat"><small>Records received from GeM</small><strong id="recordsSeen">—</strong></div><div class="scan-stat"><small>Bid detail pages checked</small><strong id="detailsChecked">—</strong></div><div class="scan-stat"><small>Official PDFs checked</small><strong id="pdfsChecked">—</strong></div><div class="scan-stat"><small>Verified matches saved</small><strong id="matchesSaved">—</strong></div></div><div class="buyer-targets"><span>Target buyer: NPCIL</span><span>Target buyer: BARC</span><span>Target buyer: AEES</span></div></section><div class="panel"><b>Coverage</b><p>Only priority organisations: NPCIL, BARC and AEES. Only these three buyers are searched by full official name. Buyer or consignee/delivery/installation evidence must match Mumbai, Palghar or Boisar.</p></div><div class="controls"><input id="search" placeholder="Search bid number, title, buyer…"><select id="category"><option value="">All categories</option><option>AMC & Maintenance</option><option>CCTV & Surveillance</option><option>Networking</option><option>Electrical</option><option>Fire Safety</option><option>IT Assets</option><option>IT Software (scope review)</option></select><select id="location"><option value="">Mumbai + Navi Mumbai + Palghar + Boisar</option><option>Mumbai</option><option>Navi Mumbai</option><option>Palghar</option><option>Boisar</option></select><select id="buyer"><option value="">All buyers</option><option>NPCIL</option><option>BARC</option><option>AEES</option></select></div>
 <nav class="tabs"><button class="tab" data-tab="all">All Tenders (verified)</button><button class="tab active" data-tab="new">NEW TENDERS</button><button class="tab" data-tab="closing">Closing Soon</button><button class="tab" data-tab="priority">Priority Buyers</button></nav>
-<div class="tablewrap"><table><thead><tr><th>Bid / Tender</th><th>Buyer</th><th>Location</th><th>Category</th><th>Last Date</th><th>Added</th><th>Status</th></tr></thead><tbody id="rows"><tr><td colspan="6" class="empty">Loading tender data…</td></tr></tbody></table></div>
+<div class="section-intro"><div><h2 id="mainListTitle">New tenders</h2><p>Recently added opportunities. Check the status before taking action.</p></div><span class="status-chip pending">Pending leads are clearly marked</span></div><div class="tablewrap"><table><thead><tr><th>Bid / Tender</th><th>Buyer</th><th>Location</th><th>Category</th><th>Last Date</th><th>Added</th><th>Status</th></tr></thead><tbody id="rows"><tr><td colspan="6" class="empty">Loading tender data…</td></tr></tbody></table></div>
 <section class="panel" id="pendingPanel" style="margin-top:18px">
 <h2 style="font-size:18px;margin:0 0 6px">OLD / EXPIRED + PENDING VERIFICATION (<span id="pendingHeadingCount">—</span>)</h2>
 <p>Historical and pending records are shown here for reference. Expired bids are kept out of the active verified tender list. These records are <b>not confirmed official GeM matches</b> until the official GeM bid and original PDF are checked.</p>
@@ -49,7 +84,7 @@ function matchesControls(t){
   const days=daysFromNow(t.bid_end_date);
   return (!q||searchable.includes(q))&&(!cat||t.category===cat)&&(!loc||(t.location||"").toLowerCase().includes(loc.toLowerCase()))&&(!buy||((t.buyer_code||"")+" "+(t.buyer||"")).toUpperCase().includes(buy))&&(active!=="new"||isRecentlyAdded(t))&&(active!=="closing"||days!==null&&days>=0&&days<=7)&&(active!=="priority"||isPriorityBuyer(t));
 }
-function getFiltered(){const source=active==="new"?tenders:tenders.filter(isQualified);return source.filter(t=>{const days=daysFromNow(t.bid_end_date);return (days===null||days>=0)&&matchesControls(t);});}
+function getFiltered(){const source=active==="new"?tenders:tenders.filter(isQualified);return source.filter(t=>{const days=daysFromNow(t.bid_end_date);return (days===null||days>=0)&&matchesControls(t);}).sort((a,b)=>(dateVal(b.first_seen)?.getTime()||0)-(dateVal(a.first_seen)?.getTime()||0));}
 function getPendingFiltered(){return tenders.filter(t=>!isQualified(t)).filter(matchesControls);}
 function render(){
   const list=getFiltered();
@@ -108,5 +143,5 @@ if(onlineFailed||localImportReported){
   $("scanWarningText").textContent=messages.join(" ");
 }else{$("scanWarning").hidden=true;}
 render();}catch(e){$("rows").innerHTML='<tr><td colspan="7" class="empty">Tender data load failed: '+esc(e.message)+'. Please refresh later; no new tender data is being claimed.</td></tr>';$("pendingPanel").hidden=false;$("pendingRows").innerHTML='<tr><td colspan="8" class="empty">Previous records could not be loaded: '+esc(e.message)+'</td></tr>';$("scanWarning").hidden=false;$("scanWarningText").textContent="Dashboard data could not be loaded: "+e.message;$("scanStatus").textContent="Dashboard data load failed";}}
-document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));b.classList.add("active");active=b.dataset.tab;render();}));["search","category","location","buyer"].forEach(id=>$(id).addEventListener("input",render));load();
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));b.classList.add("active");active=b.dataset.tab;$("mainListTitle").textContent=active==="new"?"New tenders":active==="all"?"Verified active tenders":active==="closing"?"Closing soon":"Priority buyers";render();}));["search","category","location","buyer"].forEach(id=>$(id).addEventListener("input",render));load();
 </script></body></html>
