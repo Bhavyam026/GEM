@@ -109,5 +109,29 @@
     "pdf_verified": false,
     "pdf_local_path": "",
     "gem_category_tier": "Not applicable"
+  },
+  {
+    "bid_number": "GEM/2026/B/8367564",
+    "bid_id": "10274130",
+    "title": "Assistance in Operation and Maintenance works of Electrical, Electronics and Instrumentation systems at WIP and PHIX, BARC Trombay",
+    "buyer": "Bhabha Atomic Research Centre (BARC)",
+    "buyer_code": "BARC",
+    "location": "BARC Central Complex, Trombay, Mumbai 400085",
+    "category": "Electrical",
+    "bid_start_date": "2026-12-09",
+    "bid_end_date": "2026-12-30T16:00:00+05:30",
+    "first_seen": "2026-12-11",
+    "is_priority": true,
+    "is_new": true,
+    "url": "https://bidplus.gem.gov.in/advance-search",
+    "source_url": "https://tenderkart.com/tender/88b1e3e1-e564-4341-aa05-b29fac5edb36",
+    "reference_url": "https://tenders.infralens.in/gem/assistance-in-operation-and-maintenance-of-electri-8367564",
+    "verification_status": "Pending official GeM page and original PDF verification",
+    "raw_text": "Secondary tender listings report GeM bid GEM/2026/B/8367564 for BARC, Central Complex, Trombay, Mumbai 400085. Published 9-Dec-2026; bid end 30-Dec-2026 16:00 IST. Reported estimated value ₹38.31 lakh and EMD ₹76,624. Electrical/electronics/instrumentation O&M scope. This is a pending lead only: official GeM bid page and original PDF bytes have not been independently verified by this tracker.",
+    "source_type": "Secondary listing",
+    "pdf_status": "Official GeM PDF not yet byte-verified",
+    "pdf_verified": false,
+    "pdf_local_path": "",
+    "gem_category_tier": "Not applicable – service tender"
   }
 ]
