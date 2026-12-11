@@ -4,7 +4,7 @@ cd /d "%~dp0"
 echo ============================================================
 echo GeM Tracker - visible Chrome scan (manual verification only)
 echo ============================================================
-git branch --show-current | findstr /x "fix/browser-assisted-gem-scan" >nul
+git rev-parse --abbrev-ref HEAD | findstr /x "fix/browser-assisted-gem-scan" >nul
 if errorlevel 1 (
   echo ERROR: Checkout branch fix/browser-assisted-gem-scan first.
   echo This runner will not switch branches or overwrite local work.
