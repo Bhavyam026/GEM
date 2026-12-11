@@ -50,7 +50,7 @@ tbody tr:hover{background:#14243a}
 .status-chip.old{background:#303b4d;color:#cbd5e1}
 @media(max-width:900px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:20px 14px 50px}}
 @media(max-width:520px){.metrics{grid-template-columns:1fr 1fr}.metric{padding:14px}.metric strong{font-size:28px}.scan-grid{grid-template-columns:1fr 1fr}.tab{padding:9px 11px}}
-</style></head>
+.pdf-secondary{display:inline-block;margin:4px 0;padding:7px 10px;border:1px solid #64748b;border-radius:8px;color:#bfdbfe;text-decoration:none;font-weight:700;font-size:12px}.pdf-secondary:hover{background:#1e3a5f}</style></head>
 <body>
 <header><div class="hero"><div><div class="brand">TENDER INTELLIGENCE / INDIA</div><h1>GeM Mumbai–Palghar Tracker</h1><p>Official GeM watchlist for CCTV, networking, electrical, fire safety, IT & AMC tenders.</p><div class="pills"><span class="pill">📍 Mumbai + Palghar + Boisar</span><span class="pill">Scheduled scan: 1:00 PM IST · Monday–Saturday</span><span class="pill">Automatic GeM scan depends on portal access</span></div></div><div class="statusline"><span class="dot" id="dot"></span><span id="scanStatus">Loading scan status…</span></div></div></header>
 <main class="wrap">
@@ -99,7 +99,7 @@ function render(){
     
     const pdfActions=pdfUrl
       ? '<div class="pdf-actions"><button type="button" data-pdf="'+esc(pdfUrl)+'" data-title="'+esc(title)+'">Preview original PDF</button><button type="button" class="download" data-download-pdf="'+esc(pdfUrl)+'" data-filename="'+esc(localPdfPath.split("/").pop()||"tender.pdf")+'">Download original PDF</button></div>'
-      : '<small>Original GeM PDF copy is not available yet. No external redirect is used.</small>';
+      : (t.documents_url ? '<a class="pdf-secondary" href="'+esc(t.documents_url)+'" target="_blank" rel="noopener noreferrer">Open secondary document/source ↗</a><br><small>Not an official GeM-verified PDF</small>' : '<small>Official GeM PDF pending — not uploaded yet</small>');
     return '<tr><td>'+pdfActions+'<br><b>'+esc(t.title||"Untitled bid")+'</b><br><small>'+esc(t.bid_number||"Bid number unavailable")+'</small><br><span class="tag">'+(isQualified(t)?(t.source_type==="Official GeM public listing"?"Verified GeM + original PDF":"Verified PDF · Manual GeM import"):"UNVERIFIED LEAD · GeM/PDF pending")+'</span>'+(t.verification_status?'<br><span class="tag priority">'+esc(t.verification_status)+'</span>':'')+'</td><td>'+esc(t.buyer||"—")+(t.office_name?'<br><small>Office: '+esc(t.office_name)+'</small>':'')+(t.is_priority?' <span class="tag priority">PRIORITY</span>':'')+'</td><td>'+esc(t.location||"—")+'</td><td><span class="tag">'+esc(t.category||"Other")+'</span></td><td>'+fmt(t.bid_end_date)+'</td><td>'+fmt(t.first_seen)+'</td><td><span class="tag '+(isQualified(t)?'':'priority')+'">'+(isQualified(t)?'VERIFIED':(isRecentlyAdded(t)?'NEW · UNVERIFIED':'OLD / EXPIRED'))+'</span></td></tr>';
   }).join(""):'<tr><td colspan="6" class="empty">No tenders match these filters.</td></tr>';
   $("foot").textContent='Showing '+list.length+' verified active records and '+pending.length+' unverified / historical records matching the current filters · Last online attempt: '+(status.last_scan_ist||"not yet run");
