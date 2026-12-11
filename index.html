@@ -78,14 +78,14 @@ function dedupeTenders(items){const map=new Map();for(const t of items||[]){if(!
 function daysFromNow(s){const d=dateVal(s);return d?(d-new Date())/86400000:null;}
 function isPriorityBuyer(t){const b=(t.buyer_code||t.buyer||"").toUpperCase();return ["NPCIL","BARC","AEES"].some(x=>b.includes(x));}
 function isRecentlyAdded(t){const d=dateVal(t.first_seen);if(!d)return !!t.is_new;const age=(new Date().setHours(0,0,0,0)-new Date(d).setHours(0,0,0,0))/86400000;return age>=0&&age<=7;}
-function matchesControls(t){
+function matchesControls(t,includeTab=true){
   const q=$("search").value.trim().toLowerCase(),cat=$("category").value,loc=$("location").value,buy=$("buyer").value;
   const searchable=[t.title,t.bid_number,t.buyer,t.buyer_code,t.office_name,t.location,t.category].join(" ").toLowerCase();
   const days=daysFromNow(t.bid_end_date);
-  return (!q||searchable.includes(q))&&(!cat||t.category===cat)&&(!loc||(t.location||"").toLowerCase().includes(loc.toLowerCase()))&&(!buy||((t.buyer_code||"")+" "+(t.buyer||"")).toUpperCase().includes(buy))&&(active!=="new"||isRecentlyAdded(t))&&(active!=="closing"||days!==null&&days>=0&&days<=7)&&(active!=="priority"||isPriorityBuyer(t));
+  return (!q||searchable.includes(q))&&(!cat||t.category===cat)&&(!loc||(t.location||"").toLowerCase().includes(loc.toLowerCase()))&&(!buy||((t.buyer_code||"")+" "+(t.buyer||"")).toUpperCase().includes(buy))&&(!includeTab||((active!=="new"||isRecentlyAdded(t))&&(active!=="closing"||days!==null&&days>=0&&days<=7)&&(active!=="priority"||isPriorityBuyer(t))));
 }
 function getFiltered(){const source=active==="new"?tenders:tenders.filter(isQualified);return source.filter(t=>{const days=daysFromNow(t.bid_end_date);return (days===null||days>=0)&&matchesControls(t);}).sort((a,b)=>(dateVal(b.first_seen)?.getTime()||0)-(dateVal(a.first_seen)?.getTime()||0));}
-function getPendingFiltered(){return tenders.filter(t=>!isQualified(t)).filter(matchesControls);}
+function getPendingFiltered(){return tenders.filter(t=>!isQualified(t)).filter(t=>matchesControls(t,false));}
 function render(){
   const list=getFiltered();
   const pending=getPendingFiltered();
