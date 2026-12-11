@@ -88,9 +88,9 @@ class BrowserGeMSession:
                 "GeM advance-search form/CSRF field was not found. Portal markup may have changed."
             )
         patterns = (
-            r'name=["\\']csrf_bd_gem_nk["\\']\\s+value=["\\']([^"\\']+)',
-            r'value=["\\']([^"\\']+)["\\']\\s+name=["\\']csrf_bd_gem_nk["\\']',
-            r'csrf_bd_gem_nk["\\']?\\s*[:=]\\s*["\\']([a-f0-9]{32})',
+            r'name="csrf_bd_gem_nk"\\s+value="([^"]+)',
+            r'value="([^"]+)"\\s+name="csrf_bd_gem_nk"',
+            r"name='csrf_bd_gem_nk'\\s+value='([^']+)'",
         )
         for pattern in patterns:
             match = re.search(pattern, html, re.I)
@@ -174,7 +174,10 @@ class BrowserGeMSession:
         if not self.csrf:
             self.init()
         from urllib.parse import urlencode
-        from scripts.scan_gem import GeMSession, SEARCH_API, ADVANCE_SEARCH
+        try:
+            from scripts.scan_gem import GeMSession, SEARCH_API, ADVANCE_SEARCH
+        except ModuleNotFoundError:
+            from scan_gem import GeMSession, SEARCH_API, ADVANCE_SEARCH
         payload = GeMSession.build_advance_payload(buyer_key, page)
         form = urlencode({
             "payload": json.dumps(payload, separators=(",", ":")),
