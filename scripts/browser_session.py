@@ -141,32 +141,30 @@ class BrowserGeMSession:
         return result.get("text", "")
 
     def request_bytes(self, url, data=None, headers=None, attempts=1):
-        result = self._same_origin_fetch(url, "POST" if data is not None else "GET",
-                                         data.decode("utf-8") if isinstance(data, bytes) else data,
-                                         headers)
-        if result["status"] >= 400:
-            raise RuntimeError("GeM returned HTTP %s." % result["status"])
-        # Convert the response text back to bytes without modifying PDF data.
+        parsed = urlparse(url)
+        if parsed.scheme != "https" or parsed.netloc != "bidplus.gem.gov.in":
+            raise ValueError("Browser session only permits official GeM HTTPS endpoints.")
         script = """
             const done = arguments[arguments.length - 1];
-            fetch(arguments[0], {credentials:'same-origin'})
+            fetch(arguments[0], {credentials:'same-origin', headers:arguments[1] || {}})
               .then(async r => {
-                if (r.status >= 400) return done({status:r.status});
+                const contentType = r.headers.get('content-type') || '';
                 const b = new Uint8Array(await r.arrayBuffer());
                 let binary = '';
                 for (let i=0; i<b.length; i+=0x8000)
                   binary += String.fromCharCode(...b.subarray(i, i+0x8000));
-                done({status:r.status, base64:btoa(binary)});
+                done({status:r.status, contentType, base64:btoa(binary)});
               }).catch(e => done({error:String(e)}));
         """
-        binary = self.driver.execute_async_script(script, url)
-        if binary.get("error"):
-            raise RuntimeError("GeM PDF request failed: " + binary["error"])
-        if binary.get("status") in (401, 403, 429):
+        result = self.driver.execute_async_script(script, url, headers or {})
+        if result.get("error"):
+            raise RuntimeError("GeM PDF request failed: " + result["error"])
+        if result.get("status") in (401, 403, 429):
             raise BrowserAccessChallenge("GeM denied the PDF request; scan stopped.")
-        if not binary.get("base64"):
-            raise RuntimeError("GeM PDF response was empty.")
-        return base64.b64decode(binary["base64"])
+        raw = base64.b64decode(result.get("base64", ""))
+        if looks_like_challenge(raw[:30000].decode("utf-8", "ignore")):
+            raise BrowserAccessChallenge("GeM challenged the PDF request; scan stopped.")
+        return raw
 
     def search(self, buyer_key, page):
         if not self.csrf:
