@@ -73,6 +73,20 @@ class BrowserGeMSession:
             raise BrowserAccessChallenge(
                 "GeM challenge remained after manual verification; scan stopped safely."
             )
+        token_patterns = (
+            r'name="csrf_bd_gem_nk"\\s+value="([^"]+)',
+            r'value="([^"]+)"\\s+name="csrf_bd_gem_nk"',
+            r"name='csrf_bd_gem_nk'\\s+value='([^']+)'",
+        )
+        for pattern in token_patterns:
+            match = re.search(pattern, html, re.I)
+            if match:
+                self.csrf = match.group(1)
+                break
+        if not self.csrf:
+            raise BrowserAccessChallenge(
+                "GeM page returned but fresh CSRF field was missing after manual verification."
+            )
 
     def _open_search_page(self):
         self._start()
@@ -129,11 +143,25 @@ class BrowserGeMSession:
                 "GeM returned HTTP %s in the browser; stopped without retry." % result["status"]
             )
         if looks_like_challenge(result.get("text", "")):
-            # Never submit the blocked fetch again. Require operator review,
-            # then stop this scan so a new explicit run starts from a fresh form.
-            raise BrowserAccessChallenge(
-                "GeM challenged an in-page request. Scan stopped; manual review required."
+            # A 200 challenge page is different from an HTTP access denial.
+            # Pause for the operator, refresh the form/CSRF in this same window,
+            # then allow exactly one retry of this public request.
+            self._pause_for_manual_verification()
+            if method == "POST" and body:
+                from urllib.parse import parse_qs, urlencode
+                form = parse_qs(body, keep_blank_values=True)
+                if "csrf_bd_gem_nk" in form:
+                    form["csrf_bd_gem_nk"] = [self.csrf]
+                    body = urlencode(form, doseq=True)
+            result = self.driver.execute_async_script(
+                script, url, method, body, safe_headers
             )
+            if result.get("error"):
+                raise RuntimeError("GeM browser request failed after manual verification: " + result["error"])
+            if result.get("status") in (401, 403, 429) or looks_like_challenge(result.get("text", "")):
+                raise BrowserAccessChallenge(
+                    "GeM did not permit the request after manual verification; scan stopped."
+                )
         return result
 
     def request(self, url, data=None, headers=None, attempts=1):
