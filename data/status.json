@@ -1,7 +1,7 @@
 {
   "last_scan_success": false,
-  "scan_status": "blocked_challenge",
-  "last_scan_ist": "11-Dec-2026 11:00:15 AM IST",
+  "scan_status": "no_verified_data",
+  "last_scan_ist": "11-Dec-2026 11:59:48 AM IST",
   "last_success_ist": "",
   "last_verified_sync": "",
   "buyers_scanned": [
@@ -15,5 +15,5 @@
   "details_checked": 0,
   "pdfs_checked": 0,
   "matches_saved": 0,
-  "warning": "Scan incomplete; previous tender data preserved. GeM displayed an access challenge; manual review required"
+  "warning": "Scan incomplete; previous tender data preserved. Fresh GeM CSRF field could not be parsed; diagnostic details printed."
 }
