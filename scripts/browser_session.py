@@ -195,7 +195,13 @@ class BrowserGeMSession:
             raise BrowserAccessChallenge("GeM denied the PDF request; scan stopped.")
         raw = base64.b64decode(result.get("base64", ""))
         if looks_like_challenge(raw[:30000].decode("utf-8", "ignore")):
-            raise BrowserAccessChallenge("GeM challenged the PDF request; scan stopped.")
+            self._pause_for_manual_verification()
+            result = self.driver.execute_async_script(script, url, headers or {})
+            if result.get("error") or result.get("status") in (401, 403, 429):
+                raise BrowserAccessChallenge("GeM did not permit the PDF request after manual verification.")
+            raw = base64.b64decode(result.get("base64", ""))
+            if looks_like_challenge(raw[:30000].decode("utf-8", "ignore")):
+                raise BrowserAccessChallenge("GeM continued to challenge the PDF request; scan stopped.")
         return raw
 
     def search(self, buyer_key, page):
