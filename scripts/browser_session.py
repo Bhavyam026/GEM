@@ -115,8 +115,12 @@ class BrowserGeMSession:
                                      text: await r.text()}))
               .catch(e => done({error:String(e)}));
         """
+        safe_headers = {
+            key: value for key, value in (headers or {}).items()
+            if key.lower() not in ("origin", "referer", "cookie", "host", "content-length")
+        }
         result = self.driver.execute_async_script(
-            script, url, method, body, headers or {}
+            script, url, method, body, safe_headers
         )
         if result.get("error"):
             raise RuntimeError("GeM browser request failed: " + result["error"])
