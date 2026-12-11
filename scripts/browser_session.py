@@ -64,7 +64,15 @@ class BrowserGeMSession:
         self.driver.set_page_load_timeout(60)
 
     def _pause_for_manual_verification(self):
-        self._print("\nGeM access challenge detected in the visible Chrome window.")
+        html = self.driver.page_source or ""
+        if not looks_like_challenge(html):
+            self.driver.get(ADVANCE_SEARCH)
+            html = self.driver.page_source or ""
+        if not looks_like_challenge(html):
+            raise BrowserAccessChallenge(
+                "A request was challenged, but GeM did not expose a solvable challenge page in Chrome."
+            )
+        self._print("\\nGeM access challenge detected in the visible Chrome window.")
         self._print("Solve it manually in that same window. Do not share cookies or tokens.")
         self._input("After GeM shows the normal advance-search page, press Enter here...")
         self.driver.get(ADVANCE_SEARCH)
