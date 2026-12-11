@@ -23,22 +23,6 @@ echo Starting local GeM scan
 echo ============================================================
 echo Repository: "%REPO_DIR%"
 
-echo Registering the daily 11:00 AM GeM scan in Windows Task Scheduler...
-where schtasks >nul 2>&1
-if errorlevel 1 goto scheduler_unavailable
-schtasks /Create /SC DAILY /ST 11:00 /TN "GeM Tender Tracker Scan" /TR "\"%REPO_DIR%\run_local_scan.bat\"" /F
-if errorlevel 1 goto scheduler_failed
-echo Daily 11:00 AM task is registered for the current Windows user.
-goto scheduler_done
-
-:scheduler_unavailable
-echo WARNING: schtasks.exe was not found; automatic daily scheduling was not configured.
-goto scheduler_done
-
-:scheduler_failed
-echo WARNING: Windows did not allow task registration. Scan will continue manually.
-
-:scheduler_done
 where py >nul 2>&1
 if errorlevel 1 goto no_python
 py -3.8 -c "import sys; print(sys.version); sys.exit(0 if sys.version_info[0]==3 and sys.version_info[1]==8 else 1)"
@@ -47,8 +31,7 @@ if errorlevel 1 goto wrong_python
 where git >nul 2>&1
 if errorlevel 1 goto no_git
 
-echo Repository folder verified by .git marker. Git commands below will report any repository errors.
-
+echo Checking local repository state...
 set "WORKTREE_STATUS=%TEMP%\gem_worktree_status.txt"
 git -C "%REPO_DIR%" status --porcelain --untracked-files=no > "%WORKTREE_STATUS%" 2>&1
 if errorlevel 1 goto git_check_failed
@@ -75,20 +58,12 @@ exit /b 12
 echo ERROR: Git was not found in PATH.
 exit /b 13
 
-:no_git_repo
-echo ERROR: Git could not identify the repository at "%REPO_DIR%".
-exit /b 19
-
 :git_check_failed
 echo ERROR: Git could not check the repository state. No scan was started.
 exit /b 20
 
 :dirty_worktree
-echo ERROR: Tracked repository files have local changes. Commit or stash them before scanning.
-exit /b 14
-
-:staged_worktree
-echo ERROR: Tracked repository files are staged locally. Commit or unstage them before scanning.
+echo ERROR: Tracked repository files have local changes. No files were overwritten.
 exit /b 14
 
 :pull_failed
@@ -101,7 +76,7 @@ py -3.8 -m pip install -r "%REPO_DIR%\requirements.txt"
 if errorlevel 1 goto install_failed
 
 :run_scan
-echo Running official GeM Advance Search collector...
+echo Running official GeM public Advance Search collector...
 py -3.8 "%REPO_DIR%\scripts\scan_gem.py"
 set "SCAN_RESULT=%ERRORLEVEL%"
 
