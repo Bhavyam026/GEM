@@ -1,13 +1,16 @@
 name: GeM Advance Search tests
 on:
   push:
-    branches: [main, fix/advance-search-api]
+    branches: [main, fix/advance-search-api, fix/browser-assisted-gem-scan]
     paths:
       - ".github/workflows/advance-search-tests.yml"
       - "scripts/scan_gem.py"
       - "scripts/pdf_extract.py"
       - "scripts/import_local.py"
       - "tests/test_scan_gem.py"
+      - "tests/test_browser_session.py"
+      - "scripts/browser_session.py"
+      - "requirements-browser.txt"
       - "tests/test_import_local.py"
       - "requirements.txt"
       - "index.html"
