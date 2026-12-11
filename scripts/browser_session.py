@@ -74,9 +74,9 @@ class BrowserGeMSession:
                 "GeM challenge remained after manual verification; scan stopped safely."
             )
         token_patterns = (
-            r'name="csrf_bd_gem_nk"\\s+value="([^"]+)',
-            r'value="([^"]+)"\\s+name="csrf_bd_gem_nk"',
-            r"name='csrf_bd_gem_nk'\\s+value='([^']+)'",
+            r'name="csrf_bd_gem_nk"\s+value="([^"]+)',
+            r'value="([^"]+)"\s+name="csrf_bd_gem_nk"',
+            r"name='csrf_bd_gem_nk'\s+value='([^']+)'",
         )
         for pattern in token_patterns:
             match = re.search(pattern, html, re.I)
