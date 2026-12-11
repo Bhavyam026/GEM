@@ -22,6 +22,14 @@ The browser session is a new Selenium-launched Chrome window. It is **not**
 your existing Chrome profile and does not import its cookies, login state, or
 session tokens. Do not copy cookies/tokens into configuration or chat.
 
+If a request returns a visible CAPTCHA/challenge page with a normal HTTP
+response, the scanner pauses, opens the official advance-search page in that
+same Chrome window, and waits for you to solve it. After you confirm, it checks
+that the challenge is gone and refreshes the form token, then retries that
+single public request once. If the challenge is not visible in Chrome, remains
+after verification, or GeM returns HTTP 401/403/429, scanning stops safely;
+denied requests are never retried.
+
 ## Scope and safety
 
 - Only official HTTPS endpoints on `bidplus.gem.gov.in` are accepted.
