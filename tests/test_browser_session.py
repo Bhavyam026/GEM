@@ -13,6 +13,7 @@ class FakeDriver:
         self.page_source = ""
         self.visited = []
         self.async_results = list(async_results or [])
+        self.async_calls = []
         self.quit_called = False
 
     def get(self, url):
@@ -20,6 +21,7 @@ class FakeDriver:
         self.page_source = self.pages.pop(0) if self.pages else ""
 
     def execute_async_script(self, *args):
+        self.async_calls.append(args)
         return self.async_results.pop(0)
 
     def quit(self):
@@ -69,6 +71,57 @@ class VisibleBrowserSessionTests(unittest.TestCase):
         with self.assertRaises(BrowserAccessChallenge):
             session.request("https://bidplus.gem.gov.in/search-bids")
         self.assertEqual(len(driver.async_results), 0)
+
+    def test_api_challenge_pauses_then_retries_once_with_refreshed_csrf(self):
+        from urllib.parse import parse_qs
+        token = "b" * 32
+        normal = '<input type="hidden" name="csrf_bd_gem_nk" value="%s">' % token
+        driver = FakeDriver(
+            pages=["<html>CAPTCHA</html>", normal],
+            async_results=[
+                {"status": 200, "text": "<html>CAPTCHA</html>"},
+                {"status": 200, "text": '{"code":200}'},
+            ],
+        )
+        prompts = []
+        session = BrowserGeMSession(
+            driver=driver, input_func=lambda prompt: prompts.append(prompt),
+            output_func=lambda message: None,
+        )
+        session.csrf = "old-token"
+        result = session.request(
+            "https://bidplus.gem.gov.in/search-bids",
+            data=b"payload=x&csrf_bd_gem_nk=old-token",
+        )
+        self.assertEqual(result, '{"code":200}')
+        self.assertEqual(len(prompts), 1)
+        self.assertEqual(len(driver.async_calls), 2)
+        self.assertIn("csrf_bd_gem_nk=bbbb", driver.async_calls[1][3] if False else str(driver.async_calls[1]))
+        self.assertEqual(session.csrf, token)
+
+    def test_pdf_challenge_pauses_then_retries_once(self):
+        import base64
+        token = "c" * 32
+        normal = '<input type="hidden" name="csrf_bd_gem_nk" value="%s">' % token
+        pdf = b"%PDF-1.7\\nverified\\n%%EOF"
+        driver = FakeDriver(
+            pages=["<html>Verify you are human</html>", normal],
+            async_results=[
+                {"status": 200, "base64": base64.b64encode(b"<html>CAPTCHA</html>").decode("ascii")},
+                {"status": 200, "base64": base64.b64encode(pdf).decode("ascii")},
+            ],
+        )
+        prompts = []
+        session = BrowserGeMSession(
+            driver=driver, input_func=lambda prompt: prompts.append(prompt),
+            output_func=lambda message: None,
+        )
+        self.assertEqual(
+            session.request_bytes("https://bidplus.gem.gov.in/showbidDocument/123"),
+            pdf,
+        )
+        self.assertEqual(len(prompts), 1)
+        self.assertEqual(len(driver.async_calls), 2)
 
     def test_non_gem_origin_is_rejected_before_browser_request(self):
         driver = FakeDriver()
