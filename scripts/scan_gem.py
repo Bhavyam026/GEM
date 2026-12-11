@@ -760,7 +760,15 @@ def main():
     }
     started = now_ist()
     try:
-        session = GeMSession()
+        if os.environ.get("GEM_BROWSER_MODE", "").strip() == "1":
+            try:
+                from scripts.browser_session import BrowserGeMSession
+            except ModuleNotFoundError:
+                from browser_session import BrowserGeMSession
+            session = BrowserGeMSession()
+            print("GeM browser mode: visible Chrome; manual challenge verification only.")
+        else:
+            session = GeMSession()
         session.init()
         found = {}
         for buyer_key in ("NPCIL", "BARC", "AEES"):
@@ -770,6 +778,9 @@ def main():
             counters["buyers_completed"] += 1
             # Keep the organizations strictly sequential, never concurrent.
             time.sleep(REQUEST_DELAY)
+
+        if hasattr(session, "close"):
+            session.close()
 
         # A paginated search is not a successful tender scan if detail/PDF
         # verification raised errors. Fail closed and retain the previous
@@ -846,7 +857,12 @@ def main():
             "warning": "; ".join(counters["warnings"][:10]),
         }
     except Exception as exc:
-        if isinstance(exc, AccessChallengeError):
+        if "session" in locals() and hasattr(session, "close"):
+            try:
+                session.close()
+            except Exception:
+                pass
+        if isinstance(exc, AccessChallengeError) or type(exc).__name__ == "BrowserAccessChallenge":
             scan_status = "blocked_challenge"
         elif counters["pages_scanned"] == 0 and counters["records_seen"] == 0:
             scan_status = "no_verified_data"
