@@ -120,7 +120,22 @@ class BrowserGeMSession:
                 self.csrf = match.group(1)
                 break
         if not self.csrf:
-            raise RuntimeError("Fresh GeM CSRF field could not be parsed.")
+            # Diagnostic only: expose page metadata and field names, never values.
+            title = getattr(self.driver, "title", "")
+            current_url = getattr(self.driver, "current_url", "")
+            try:
+                field_names = self.driver.execute_script(
+                    "return Array.from(document.querySelectorAll('input')).map("
+                    "e => ({name:e.name || '', id:e.id || '', type:e.type || ''}));"
+                )
+            except Exception:
+                field_names = []
+            self._print("GeM page title: %s" % title)
+            self._print("GeM page URL: %s" % current_url)
+            self._print("Visible form field names (values hidden): %s" % field_names)
+            self._print("Browser will remain open for inspection. Do not share credentials or tokens.")
+            self._input("Press Enter in this Command Prompt to close the browser...")
+            raise RuntimeError("Fresh GeM CSRF field could not be parsed; diagnostic details printed.")
 
     def init(self):
         self._open_search_page()
