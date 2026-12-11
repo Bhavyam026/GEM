@@ -89,7 +89,18 @@ function getPendingFiltered(){return tenders.filter(t=>!isQualified(t)).filter(t
 function render(){
   const list=getFiltered();
   const pending=getPendingFiltered();
-  $("pendingHeadingCount").textContent=pending.length;$("pendingRows").innerHTML=pending.length?pending.map(t=>'<tr><td>'+esc(t.title||"Untitled bid")+'<br><small>'+esc(t.bid_number||"Bid number unavailable")+'</small></td><td>'+esc(t.buyer||"—")+'</td><td>'+esc(t.location||"—")+'</td><td>'+esc(t.category||"Other")+'</td><td>'+fmt(t.bid_end_date)+'</td><td><span class="tag priority">'+esc(t.verification_status||"Needs official GeM + PDF verification")+'</span><br><span class="tag">'+((daysFromNow(t.bid_end_date)!==null&&daysFromNow(t.bid_end_date)<0)?"Expired / historical":"Deadline not confirmed expired")+'</span></td><td>'+esc(t.source_type||"Source not recorded")+'</td><td>'+esc(t.pdf_status||"Not verified")+'</td><td>'+(t.pdf_verified===true && t.pdf_local_path ? '<a class="pdf-secondary" href="/'+esc(t.pdf_local_path)+'" target="_blank" rel="noopener">Open verified PDF ↗</a>' : ((t.documents_url||t.source_url||t.reference_url) ? '<a class="pdf-secondary" href="'+esc(t.documents_url||t.source_url||t.reference_url)+'" target="_blank" rel="noopener">Secondary source (external) ↗</a><br><span class="tag priority">OFFICIAL PDF PENDING</span>' : '<span class="tag priority">OFFICIAL PDF PENDING</span>')+'</td></tr>').join(""):'<tr><td colspan="9" class="empty">No unverified or historical records match these filters.</td></tr>';
+  $("pendingHeadingCount").textContent=pending.length;
+  $("pendingRows").innerHTML=pending.length?pending.map(t=>{
+    const secondary=t.documents_url||t.source_url||t.reference_url||"";
+    const doc=t.pdf_verified===true&&t.pdf_local_path
+      ? '<a class="pdf-secondary" href="/'+esc(t.pdf_local_path)+'" target="_blank" rel="noopener">Open verified PDF ↗</a>'
+      : secondary
+        ? '<a class="pdf-secondary" href="'+esc(secondary)+'" target="_blank" rel="noopener">Secondary source (external) ↗</a><br><span class="tag priority">OFFICIAL PDF PENDING</span>'
+        : '<span class="tag priority">OFFICIAL PDF PENDING</span>';
+    const age=daysFromNow(t.bid_end_date);
+    const deadline=age!==null&&age<0?"Expired / historical":"Deadline not confirmed expired";
+    return '<tr><td>'+esc(t.title||"Untitled bid")+'<br><small>'+esc(t.bid_number||"Bid number unavailable")+'</small></td><td>'+esc(t.buyer||"—")+'</td><td>'+esc(t.location||"—")+'</td><td>'+esc(t.category||"Other")+'</td><td>'+fmt(t.bid_end_date)+'</td><td><span class="tag priority">'+esc(t.verification_status||"Needs official GeM + PDF verification")+'</span><br><span class="tag">'+deadline+'</span></td><td>'+esc(t.source_type||"Source not recorded")+'</td><td>'+esc(t.pdf_status||"Not verified")+'</td><td>'+doc+'</td></tr>';
+  }).join(""):'<tr><td colspan="9" class="empty">No unverified or historical records match these filters.</td></tr>';
   $("pendingPanel").hidden=false;
   $("rows").innerHTML=list.length?list.map(t=>{
     
