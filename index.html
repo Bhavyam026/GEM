@@ -86,6 +86,12 @@ function matchesControls(t,includeTab=true){
 }
 function getFiltered(){const source=active==="new"?tenders:tenders.filter(isQualified);return source.filter(t=>{const days=daysFromNow(t.bid_end_date);return (days===null||days>=0)&&matchesControls(t);}).sort((a,b)=>(dateVal(b.first_seen)?.getTime()||0)-(dateVal(a.first_seen)?.getTime()||0));}
 function getPendingFiltered(){return tenders.filter(t=>!isQualified(t)).filter(t=>matchesControls(t,false));}
+function pdfControls(t){
+  const path=t.pdf_local_path||"";
+  if(t.pdf_verified!==true||!/^data\/pdfs\/[A-Za-z0-9_.-]+\.pdf$/.test(path))return '<span class="tag priority">OFFICIAL PDF PENDING</span>';
+  const url="/"+path,filename=path.split("/").pop()||"tender.pdf",title=t.bid_number||t.title||"Tender PDF";
+  return '<div class="pdf-actions"><button type="button" data-pdf="'+esc(url)+'" data-title="'+esc(title)+'">Preview original PDF</button><button type="button" class="download" data-download-pdf="'+esc(url)+'" data-filename="'+esc(filename)+'">Download original PDF</button></div>';
+}
 function render(){
   const list=getFiltered();
   const pending=getPendingFiltered();
@@ -93,7 +99,7 @@ function render(){
   $("pendingRows").innerHTML=pending.length?pending.map(t=>{
     const secondary=t.documents_url||t.source_url||t.reference_url||"";
     const doc=t.pdf_verified===true&&t.pdf_local_path
-      ? '<a class="pdf-secondary" href="/'+esc(t.pdf_local_path)+'" target="_blank" rel="noopener">Open verified PDF ↗</a>'
+      ? pdfControls(t)
       : secondary
         ? '<a class="pdf-secondary" href="'+esc(secondary)+'" target="_blank" rel="noopener">Secondary source (external) ↗</a><br><span class="tag priority">OFFICIAL PDF PENDING</span>'
         : '<span class="tag priority">OFFICIAL PDF PENDING</span>';
@@ -117,7 +123,7 @@ function render(){
   $("rows").onclick=e=>{const preview=e.target.closest("button[data-pdf]");if(preview){viewPdf(preview.getAttribute("data-pdf"),preview.getAttribute("data-title"));return;}const download=e.target.closest("button[data-download-pdf]");if(download)downloadOriginalPdf(download.getAttribute("data-download-pdf"),download.getAttribute("data-filename"),download);};
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function viewPdf(url,title){const d=$("pdfDialog");$("pdfTitle").textContent=title+" — Original GeM PDF preview";$("pdfFrame").src=url;if(typeof d.showModal==="function")d.showModal();else alert("Your browser does not support the in-dashboard PDF preview.");}
+function viewPdf(url,title){const d=$("pdfDialog");$("pdfTitle").textContent=title+" — Original GeM PDF preview";$("pdfFrame").src=url+"#toolbar=1&navpanes=1&view=FitH";if(typeof d.showModal==="function")d.showModal();else alert("Your browser does not support the in-dashboard PDF preview.");}
 async function downloadOriginalPdf(url,filename,button){
   const label=button.textContent;button.disabled=true;button.textContent="Preparing download…";
   try{
