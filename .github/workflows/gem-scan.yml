@@ -1,5 +1,7 @@
 name: GeM Mumbai-Palghar-Boisar scan
 on:
+  schedule:
+    - cron: "30 5 * * 1-6"
   workflow_dispatch:
 permissions:
   contents: write
