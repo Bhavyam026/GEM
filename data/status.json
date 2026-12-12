@@ -1,7 +1,7 @@
 {
   "last_scan_success": false,
   "scan_status": "no_verified_data",
-  "last_scan_ist": "11-Dec-2026 11:59:48 AM IST",
+  "last_scan_ist": "12-Dec-2026 02:57:41 PM IST",
   "last_success_ist": "",
   "last_verified_sync": "",
   "buyers_scanned": [
@@ -15,5 +15,5 @@
   "details_checked": 0,
   "pdfs_checked": 0,
   "matches_saved": 0,
-  "warning": "Scan incomplete; previous tender data preserved. Fresh GeM CSRF field could not be parsed; diagnostic details printed."
+  "warning": "Scan incomplete; previous tender data preserved. GeM network request failed after 3 attempts: <urlopen error [Errno 111] Connection refused>"
 }
