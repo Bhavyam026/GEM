@@ -10,7 +10,7 @@ from scripts.scan_gem import (
     AccessChallengeError,
     normalize_bid_number, record_key, dedupe_records,
     buyer_matches, category_for, location_matches, q_tier_for, office_name_for, bid_is_active,
-    target_ministry_department, location_evidence_text, verified_record_errors, BUYERS, GeMSession, SEARCH_API, ADVANCE_SEARCH, TextOnly,
+    target_ministry_department, location_evidence_text, verified_record_errors, BUYERS, GeMSession, SEARCH_API, ADVANCE_SEARCH, ALL_BIDS, TextOnly,
 )
 from scripts.pdf_extract import TenderLinks, safe_pdf_filename, save_original_pdf, extract_pdf_text
 
@@ -90,13 +90,43 @@ class AdvanceSearchApiTests(unittest.TestCase):
         self.assertEqual(result["current_page"], 1)
         self.assertEqual(len(result["docs"]), 1)
 
-    def test_csrf_is_read_from_fresh_advance_search_html(self):
+    def test_csrf_is_read_from_public_all_bids_inline_script(self):
         session = GeMSession()
         token = "a" * 32
+        captured = {}
+
+        def fake_request(url, data=None, headers=None, attempts=3):
+            captured["url"] = url
+            return '<script>var csrf_bd_gem_nk = "' + token + '";</script>'
+
+        session.request = fake_request
+        session.init()
+        self.assertEqual(captured["url"], ALL_BIDS)
+        self.assertEqual(session.csrf, token)
+
+    def test_csrf_hidden_input_is_read_from_public_all_bids_page(self):
+        session = GeMSession()
+        token = "b" * 32
         session.request = lambda *args, **kwargs: (
             '<input type="hidden" name="csrf_bd_gem_nk" value="' + token + '">'
         )
         session.init()
+        self.assertEqual(session.csrf, token)
+
+    def test_csrf_falls_back_to_advance_search_public_page(self):
+        session = GeMSession()
+        token = "c" * 32
+        requested = []
+
+        def fake_request(url, data=None, headers=None, attempts=3):
+            requested.append(url)
+            if url == ALL_BIDS:
+                return '<html>public bids page</html>'
+            return '<script>var csrf_bd_gem_nk = "' + token + '";</script>'
+
+        session.request = fake_request
+        session.init()
+        self.assertEqual(requested, [ALL_BIDS, ADVANCE_SEARCH])
         self.assertEqual(session.csrf, token)
 
 
