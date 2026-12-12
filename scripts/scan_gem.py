@@ -487,8 +487,8 @@ class GeMSession:
             raise AccessChallengeError("GeM displayed an access challenge; manual review required")
 
         token_patterns = (
-            r"""name=["']csrf_bd_gem_nk["']\\s+value=["']([a-f0-9]{32})["']""",
-            r"""value=["']([a-f0-9]{32})["']\\s+name=["']csrf_bd_gem_nk["']""",
+            r"""name=["']csrf_bd_gem_nk["']\s+value=["']([a-f0-9]{32})["']""",
+            r"""value=["']([a-f0-9]{32})["']\s+name=["']csrf_bd_gem_nk["']""",
             r"""csrf_bd_gem_nk.{0,160}?["']([a-f0-9]{32})["']""",
         )
         token = ""
