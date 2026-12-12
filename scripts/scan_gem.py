@@ -479,19 +479,17 @@ class GeMSession:
         return raw.decode("utf-8", "replace")
 
     def init(self):
-        # GeM currently exposes its session CSRF value on the public All Bids
-        # page (including inline script markup), not necessarily on Advance Search.
-        # Read only the fresh public page in this same cookie session.
+        # GeM exposes its session CSRF value on the public All Bids page
+        # (including inline script markup), not necessarily on Advance Search.
         html = self.request(ALL_BIDS, headers={"Accept": "text/html"})
         low = html.lower()
         if any(marker in low for marker in ("captcha", "access denied", "verify you are human")):
             raise AccessChallengeError("GeM displayed an access challenge; manual review required")
 
         token_patterns = (
-            r'name=["\\']csrf_bd_gem_nk["\\']\\s+value=["\\']([a-f0-9]{32})["\\']',
-            r'value=["\\']([a-f0-9]{32})["\\']\\s+name=["\\']csrf_bd_gem_nk["\\']',
-            # Public page's inline JS may place the field name before its value.
-            r'csrf_bd_gem_nk.{0,160}?["\\']([a-f0-9]{32})["\\']',
+            r"""name=["']csrf_bd_gem_nk["']\\s+value=["']([a-f0-9]{32})["']""",
+            r"""value=["']([a-f0-9]{32})["']\\s+name=["']csrf_bd_gem_nk["']""",
+            r"""csrf_bd_gem_nk.{0,160}?["']([a-f0-9]{32})["']""",
         )
         token = ""
         for pattern in token_patterns:
@@ -500,8 +498,7 @@ class GeMSession:
                 token = match.group(1)
                 break
 
-        # Some portal releases place the search form only on Advance Search.
-        # This is a second public page request, not a challenge workaround.
+        # Some portal releases place the token only on the public Advance Search page.
         if not token:
             advance_html = self.request(ADVANCE_SEARCH, headers={"Accept": "text/html"})
             advance_low = advance_html.lower()
