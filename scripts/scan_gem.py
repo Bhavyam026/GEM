@@ -479,23 +479,42 @@ class GeMSession:
         return raw.decode("utf-8", "replace")
 
     def init(self):
-        html = self.request(ADVANCE_SEARCH, headers={"Accept": "text/html"})
+        # GeM currently exposes its session CSRF value on the public All Bids
+        # page (including inline script markup), not necessarily on Advance Search.
+        # Read only the fresh public page in this same cookie session.
+        html = self.request(ALL_BIDS, headers={"Accept": "text/html"})
         low = html.lower()
         if any(marker in low for marker in ("captcha", "access denied", "verify you are human")):
             raise AccessChallengeError("GeM displayed an access challenge; manual review required")
+
         token_patterns = (
-            r'name=["\']csrf_bd_gem_nk["\']\s+value=["\']([^"\']+)',
-            r'value=["\']([^"\']+)["\']\s+name=["\']csrf_bd_gem_nk["\']',
-            r'csrf_bd_gem_nk["\']?\s*[:=]\s*["\']([a-f0-9]{32})',
+            r'name=["\\']csrf_bd_gem_nk["\\']\\s+value=["\\']([a-f0-9]{32})["\\']',
+            r'value=["\\']([a-f0-9]{32})["\\']\\s+name=["\\']csrf_bd_gem_nk["\\']',
+            # Public page's inline JS may place the field name before its value.
+            r'csrf_bd_gem_nk.{0,160}?["\\']([a-f0-9]{32})["\\']',
         )
         token = ""
         for pattern in token_patterns:
-            match = re.search(pattern, html, re.I)
+            match = re.search(pattern, html, re.I | re.S)
             if match:
                 token = match.group(1)
                 break
+
+        # Some portal releases place the search form only on Advance Search.
+        # This is a second public page request, not a challenge workaround.
         if not token:
-            raise RuntimeError("Could not find GeM CSRF token in fresh public session; portal markup may have changed")
+            advance_html = self.request(ADVANCE_SEARCH, headers={"Accept": "text/html"})
+            advance_low = advance_html.lower()
+            if any(marker in advance_low for marker in ("captcha", "access denied", "verify you are human")):
+                raise AccessChallengeError("GeM displayed an access challenge; manual review required")
+            for pattern in token_patterns:
+                match = re.search(pattern, advance_html, re.I | re.S)
+                if match:
+                    token = match.group(1)
+                    break
+
+        if not token:
+            raise RuntimeError("Could not find GeM CSRF token in fresh public All Bids or Advance Search HTML")
         self.csrf = token
 
     @staticmethod
