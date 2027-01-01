@@ -1,0 +1,3 @@
+-r requirements.txt
+# Optional, visible Chrome mode for operator-supervised GeM access.
+selenium==4.18.1
